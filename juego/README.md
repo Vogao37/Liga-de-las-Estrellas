@@ -33,4 +33,13 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 - **Alineación**: el juego muestra el efecto de cada cambio en defensa, medio, ataque y portería, y la compenetración. `node tests/alineacion.js` mide cuánto cambian los resultados según el once.
 - **Medias**: suben ▲ o bajan ▼ por décimas tras cada partido según la nota (`rendimiento` en `core.js`).
 
+## Novedades de la versión 3.0
+
+- **Aspecto de los 90** en Alineación, Táctica, Comprar jugador, Clasificación, Final de partido y Remodelación del estadio.
+- **Partido**: dorsal y nombre junto a cada ficha, balón que rueda, y avisos con foto de tarjetas, fueras de juego, goles anulados, VAR, penaltis, lesiones y cambios.
+- **Fotos**: `tools/fotos.py` las baja de Wikimedia Commons (solo licencias libres) y monta `www/fotos/`. Los créditos se ven en Opciones. Desde la ficha de un jugador se puede poner otra foto, que solo se guarda en el móvil. Las del Real Madrid salen de un cartel del club: no son libres.
+- **Disciplina** por competición (`castigo` y `ROJAS` en `core.js`), 30 lesiones de 1 a 36 semanas (`LESIONES`) y pestaña Lesionados.
+- **Champions y Europa League** con fase liga de 36 equipos, y Copa con semifinales a doble partido.
+- `node tests/normas.js` comprueba sanciones y calendario; `node tests/partido.js`, los avisos en directo.
+
 Terceros: three.js (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).

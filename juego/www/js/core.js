@@ -69,7 +69,42 @@ const sueldoRef = p => redondea(45000 * Math.exp(.2 * (p.me - 60)));
 const plantilla = c => G.idx[c].map(J);
 function reindexa() { G.idx = G.clubes.map(() => []); G.jug.forEach(p => { if (p && p.c >= 0) G.idx[p.c].push(p.id); }); }
 function mueve(p, c) { if (p.c >= 0) { const a = G.idx[p.c]; a.splice(a.indexOf(p.id), 1); const t = C(p.c).tac; if (t) { t.xi = t.xi.map(i => i === p.id ? -1 : i); t.sup = t.sup.filter(i => i !== p.id); } } p.c = c; if (c >= 0) G.idx[c].push(p.id); }
-const disponible = (p, comp) => !p.les && !(p.san && (!comp || L(comp).tipo === 'liga'));
+/* ---------- disciplina: cada competición lleva su cuenta ----------
+   L liga · C copa · E Europa. p.ta amarillas del ciclo, p.sa partidos pendientes, p.san total pendiente (para mostrar). */
+const ambito = comp => { const c = typeof comp === 'string' ? L(comp) : comp; return !c ? 'L' : c.tipo === 'euro' ? 'E' : c.tipo === 'copa' ? 'C' : 'L'; };
+const pais = p => p.c >= 0 ? C(p.c).p : 'España';
+/* Ámbitos cuya sanción afecta a este partido: en Inglaterra las rojas valen para liga y copa */
+const claves = (p, a) => a === 'C' && pais(p) === 'Inglaterra' ? ['C', 'L'] : [a];
+const sancion = (p, comp) => p.sa ? suma(claves(p, ambito(comp)), k => p.sa[k] || 0) : 0;
+const disponible = (p, comp) => !p.les && !sancion(p, comp || (p.c >= 0 ? C(p.c).l : ''));
+/* Partidos que caen al llegar a n amarillas en un ámbito (0 = ninguno) */
+function castigo(pa, a, n, l, jor) {
+  if (a === 'E') return n >= 4 && n % 2 === 0 ? 1 : 0;                                  // UEFA 26/27: 4.ª, 6.ª, 8.ª…
+  if (a === 'C') return n % (pa === 'España' ? 3 : 2) === 0 ? 1 : 0;                   // Copa del Rey: ciclos de 3
+  if (pa === 'Inglaterra') return n === 5 && jor <= 19 ? 1 : n === 10 && jor <= (l === 'EN2' ? 37 : 32) ? 2 : n === 15 ? 3 : 0;
+  if (pa === 'Italia') return [5, 10, 14, 17].includes(n) || n >= 19 ? 1 : 0;
+  return n % 5 === 0 ? 1 : 0;                                                          // España, Alemania y resto
+}
+const jornada = l => { const c = L(l); if (!c || !c.tab) return 0; return Math.max(...c.tab.map(f => f.pj)); };
+const apercibido = (p, comp) => { const a = ambito(comp), n = (p.ta && p.ta[a] || 0) + 1; return !!castigo(pais(p), a, n, p.c >= 0 ? C(p.c).l : '', jornada(p.c >= 0 ? C(p.c).l : '') + 1); };
+const norma = (l) => { const x = C(G.yo).p; return { L: x === 'Inglaterra' ? '5 amarillas antes de la jornada 19: 1 partido · 10 antes de la ' + (l === 'EN2' ? 37 : 32) + ': 2 · 15: 3' : x === 'Italia' ? '1 partido a las 5, 10, 14, 17 y 19 amarillas, y después con cada una' : '1 partido cada 5 amarillas', C: `1 partido cada ${x === 'España' ? 3 : 2} amarillas`, E: '1 partido a la 4.ª amarilla, 6.ª, 8.ª…; se borran tras los cuartos' }; };
+const totalSan = p => { p.san = p.sa ? suma(Object.values(p.sa), x => x) : 0; };
+function sanciona(p, k, n) { p.sa = p.sa || {}; p.sa[k] = (p.sa[k] || 0) + n; totalSan(p); }
+/* Roja directa: [motivo, peso, partidos en España, Inglaterra, UEFA y resto] */
+const ROJAS = [['ocasión manifiesta de gol', 34, [1, 1], [1, 1], [1, 1], [1, 1]], ['entrada violenta', 34, [2, 3], [3, 3], [2, 3], [2, 3]], ['agresión', 11, [4, 5], [3, 3], [3, 4], [3, 4]], ['insultos al árbitro', 11, [2, 4], [2, 2], [2, 3], [2, 3]], ['mano que evita un gol', 10, [1, 1], [1, 1], [1, 1], [1, 1]]];
+const AMARILLAS = ['entrada a destiempo', 'agarrón', 'cortar un contraataque', 'protestar', 'mano', 'perder tiempo', 'juego brusco', 'simular una falta'];
+/* VAR en las primeras divisiones; en 1ª RFEF, la revisión en vídeo a petición del banquillo (FVS) */
+const CONVAR = ['ES1', 'ES2', 'EN1', 'IT1', 'IT2', 'DE1', 'DE2', 'FR1', 'PT1', 'NL1', 'BE1', 'TR1', 'SC1', 'SA1', 'AR1', 'US1', 'MX1', 'CH', 'EL', 'PES2', 'PEN2'];
+const revision = (comp, m) => /^P?ES3/.test(comp.id) ? 'FVS' : CONVAR.includes(comp.id) || comp.tipo === 'copa' && m.k !== undefined && comp.cal.length - m.k <= 4 ? 'VAR' : '';
+/* ---------- dorsales: únicos dentro de cada club; el mejor de cada puesto elige primero ---------- */
+const DORS = [[1, 13, 25, 30], [2, 22, 12, 24], [3, 23, 18, 12], [4, 5, 15, 24, 14], [6, 16, 14, 21], [8, 20, 14, 18], [10, 20, 21, 8], [7, 17, 19, 22], [11, 21, 18, 23], [7, 17, 11, 19], [11, 21, 7, 19], [9, 19, 18, 29]];
+function dorsal(p) {
+  if (p.c < 0) return ''; if (p.dc === p.c && p.dor) return p.dor;
+  const l = plantilla(p.c).sort((a, b) => b.me - a.me || a.id - b.id), u = new Set(l.filter(q => q.dc === q.c).map(q => q.dor)), real = root.DORSALES || {};
+  l.forEach(q => { const d = real[q.id]; if (q.dc !== q.c && d && d[0] === q.c && !u.has(d[1])) { q.dor = d[1]; q.dc = q.c; u.add(q.dor); } });
+  l.forEach(q => { if (q.dc === q.c) return; let n = DORS[q.pos].find(x => !u.has(x)); for (let i = 2; !n; i++) if (!u.has(i) && i !== 13) n = i; q.dor = n; q.dc = q.c; u.add(n); });
+  return p.dor;
+}
 function fuerzaClub(c) { const m = plantilla(c).map(p => p.me).sort((a, b) => b - a).slice(0, 14); return m.length ? suma(m, x => x) / m.length - Math.max(0, 14 - m.length) : 50; }
 
 function nuevoJugador(o) {
@@ -146,6 +181,7 @@ function asume(club) { // el usuario toma el mando de un club
   G.juv = []; const nj = 8; for (let i = 0; i < nj; i++) G.juv.push(juvenil().id);
   G.cap = null; G.conf = 60; G.racha = 0;
   G.obj = objetivo(club);
+  if (G.sem < 0 && (!G.comp.CO || !G.comp.CO.eq.includes(club))) nuevaCopa(c.p); // la copa se ve desde el primer día
   if (G.sem >= 0) cierraComerciales(c);
   noticia('club', `${G.man.n} es el nuevo mánager del ${c.n}. Objetivo de la directiva: ${G.obj.txt}.`);
 }
@@ -175,7 +211,7 @@ function liguilla(eq, vueltas) {
 }
 const filaTabla = c => ({ c, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, pt: 0, u: '' });
 function nuevaLiga(l, eq) {
-  const rr = liguilla(eq, eq.length > 24 ? 1 : 2), R = rr.length, p = [], extra = [3, 20, 25, 31];
+  const rr = liguilla(eq, eq.length > 24 ? 1 : 2), R = rr.length, p = [], extra = [3, 19, 26, 32];
   const enFinde = Math.min(R, FINLIGA + 1); let iF = 0, iE = 0;
   const reparto = [];
   for (let i = 0; i < R; i++) { // las jornadas que no caben en fin de semana van entre semana
@@ -200,25 +236,24 @@ function montaTemporada(orden) {
   Object.keys(PLAZAS).forEach(l => { ch.push(...orden[l].slice(0, PLAZAS[l])); uel.push(...orden[l].slice(PLAZAS[l], PLAZAS[l] * 2)); });
   const pais = ['Grecia', 'Chequia', 'Ucrania', 'Croacia', 'Chipre', 'Hungría', 'Azerbaiyán', 'Bulgaria', 'Austria', 'Suiza', 'Noruega', 'Suecia', 'Polonia', 'Rumanía'];
   const resto = G.clubes.filter(c => !c.l && pais.includes(c.p)).sort((a, b) => b.f0 - a.f0).map(c => c.id);
-  while (ch.length < 32) ch.push(resto.shift());
-  while (uel.length < 32) uel.push(resto.shift());
-  G.comp.CH = nuevaEuropa('CH', 'Liga de Campeones', ch.slice(0, 32));
-  G.comp.EL = nuevaEuropa('EL', 'Copa de la UEFA', uel.slice(0, 32));
+  while (ch.length < 36) ch.push(resto.shift());
+  while (uel.length < 36) uel.push(resto.shift());
+  G.comp.CH = nuevaEuropa('CH', 'Champions League', ch.slice(0, 36));
+  G.comp.EL = nuevaEuropa('EL', 'Europa League', uel.slice(0, 36));
 }
-function nuevaEuropa(id, n, eq) {
-  const s = eq.slice().sort((a, b) => C(b).f0 - C(a).f0), gr = Array.from({ length: 8 }, () => []);
-  for (let b = 0; b < 4; b++) baraja(s.slice(b * 8, b * 8 + 8)).forEach((c, i) => gr[i].push(c));
-  const c = { id, n, tipo: 'euro', eq: s, p: [], gr, tab: s.map(filaTabla), gol: {}, rondas: [], cal: [[[26, 0], [28, 0]], [[32, 0], [34, 0]], [[37, 0], [39, 0]], [[42, 0]]], nom: ['Octavos', 'Cuartos', 'Semifinales', 'Final'] };
-  const w = [5, 7, 9, 11, 13, 15];
-  gr.forEach((g, i) => liguilla(g, 2).forEach((j, r) => j.forEach(([h, a]) => c.p.push({ w: w[r], s: 0, r: r + 1, h, a, g: i }))));
+function nuevaEuropa(id, n, eq) { // fase liga de 36 equipos y 8 jornadas; 1-8 a octavos, 9-24 a la eliminatoria previa
+  const s = eq.slice().sort((a, b) => C(b).f0 - C(a).f0), w = [5, 7, 9, 11, 13, 15, 19, 22]; let r;
+  for (let t = 0; t < 60; t++) { const x = liguilla(s, 1), m = x.slice(0, 8), mal = suma(m, j => j.filter(([a, b]) => C(a).p === C(b).p).length); if (!r || mal < r[1]) r = [m, mal]; }
+  const casa = {}; const c = { id, n, tipo: 'euro', fl: 1, eq: s, p: [], tab: s.map(filaTabla), gol: {}, rondas: [], cal: [[[24, 0], [26, 0]], [[28, 0], [30, 0]], [[32, 0], [34, 0]], [[37, 0], [39, 0]], [[42, 0]]], nom: ['Eliminatoria previa', 'Octavos', 'Cuartos', 'Semifinales', 'Final'] };
+  r[0].forEach((j, i) => j.forEach(([h, a]) => { if ((casa[h] || 0) > (casa[a] || 0)) [h, a] = [a, h]; casa[h] = (casa[h] || 0) + 1; c.p.push({ w: w[i], s: 0, r: i + 1, h, a }); }));
   return c;
 }
 function nuevaCopa(pais) {
   const niv = c => nivLiga(c.l), eq = G.clubes.filter(c => c.l && c.p === pais && nivLiga(c.l) < 4 && !(c.padre >= 0)).sort((a, b) => niv(a) - niv(b) || b.f0 - a.f0).map(c => c.id);
   let P = 1; while (P * 2 <= eq.length) P *= 2;
-  const cal = [[2, 0], [6, 0], [10, 0], [14, 0], [21, 0], [29, 0], [40, 0]], nR = Math.log2(P) + (eq.length > P ? 1 : 0);
+  const cal = [[[2, 0]], [[6, 0]], [[10, 0]], [[14, 0]], [[21, 0]], [[25, 0], [29, 0]], [[40, 0]]], nR = Math.log2(P) + (eq.length > P ? 1 : 0);
   const nombres = { 1: 'Final', 2: 'Semifinales', 4: 'Cuartos', 8: 'Octavos', 16: 'Dieciseisavos', 32: 'Treintaidosavos', 64: 'Previa' };
-  const c = { id: 'CO', n: pais === 'España' ? 'Copa del Rey' : `Copa (${pais})`, tipo: 'copa', eq, p: [], gol: {}, rondas: [], cal: cal.slice(cal.length - nR).map(x => [x]), nom: [] };
+  const c = { id: 'CO', n: pais === 'España' ? 'Copa del Rey' : `Copa (${pais})`, tipo: 'copa', eq, p: [], gol: {}, rondas: [], cal: cal.slice(cal.length - nR), nom: [] };
   for (let i = nR - 1, k = 1; i >= 0; i--, k *= 2) c.nom[i] = i === 0 && eq.length > P ? 'Ronda previa' : nombres[k];
   G.comp.CO = c;
   if (eq.length > P) { const n = eq.length - P; c.exentos = eq.slice(0, eq.length - 2 * n); ronda(c, sorteo(eq.slice(eq.length - 2 * n), c)); } else ronda(c, sorteo(eq, c));
@@ -236,11 +271,17 @@ function ronda(c, pares) {
     if (f.length > 1) c.p.push({ w: f[1][0], s: f[1][1], h: b, a, k, t: i, ko: 1, leg: 2 });
     return { a, b, w: -1 };
   }));
+  const y = pares.find(x => x.includes(G.yo)); if (y && c.tipo !== 'playoff') noticia('comp', `Sorteo de ${c.n}, ${c.nom[k].toLowerCase()}: ${C(y[0]).n} - ${C(y[1]).n}.`);
 }
 function avanzaKO(c) {
   const k = c.rondas.length - 1;
   if (k < 0) {
     if (c.tipo !== 'euro' || c.p.some(m => m.gh === undefined)) return;
+    if (c.fl) {
+      const o = ordena(c).map(f => f.c), y = o.indexOf(G.yo); c.top = o.slice(0, 8);
+      if (y >= 0) noticia('comp', y < 8 ? `¡${y + 1}º en la fase liga! Directos a octavos de la ${c.n}.` : y < 24 ? `${y + 1}º en la fase liga: jugaréis la eliminatoria previa de la ${c.n}.` : `Eliminados de la ${c.n}: ${y + 1}º en la fase liga.`);
+      const alto = baraja(o.slice(8, 16)); return ronda(c, baraja(o.slice(16, 24)).map((x, i) => [x, alto[i]]));
+    }
     const pr = [], se = [];
     c.gr.forEach(g => { const o = ordena(c, c.tab.filter(f => g.includes(f.c))); pr.push(o[0].c); se.push(o[1].c); if (g.includes(G.yo)) noticia('comp', [o[0].c, o[1].c].includes(G.yo) ? `¡Clasificados para octavos de la ${c.n}!` : `Eliminados en la fase de grupos de la ${c.n}.`); });
     const s = baraja(se); // evita repetir rival de grupo
@@ -252,6 +293,8 @@ function avanzaKO(c) {
   const g = r.map(t => t.w);
   if (c.exentos) { g.push(...c.exentos); delete c.exentos; }
   if (c.fijo) { if (k + 1 < c.cal.length) { const o = []; for (let i = 0; i < g.length; i += 2) o.push([g[i + 1], g[i]]); ronda(c, o); } else c.gan = g; return; }
+  if (c.top) { const t = baraja(c.top); delete c.top; return ronda(c, g.map((x, i) => [x, t[i]])); }
+  if (c.tipo === 'euro' && g.length === 4) G.jug.forEach(p => { if (p && p.ta) delete p.ta.E; }); // tras los cuartos se borran las amarillas
   if (g.length === 1) {
     if (c.campeon === undefined) {
       c.campeon = g[0]; noticia('comp', `${C(g[0]).n} gana la ${c.n}.`);
@@ -318,7 +361,16 @@ function repasaAlineacion(club, comp) { // sustituye a los no disponibles; devue
 }
 
 /* ---------- partido ---------- */
-const LESIONES = [['golpe en el tobillo', 1, 1], ['contusión', 1, 1], ['sobrecarga muscular', 1, 2], ['esguince de tobillo', 2, 4], ['elongación', 2, 3], ['rotura fibrilar', 3, 6], ['fractura de un dedo del pie', 4, 6], ['luxación de hombro', 5, 8], ['rotura de menisco', 7, 12], ['fractura de peroné', 12, 18], ['rotura del ligamento cruzado', 22, 32]];
+const LESIONES = [ // [nombre, semanas mín., máx., frecuencia, 1 = suele venir de una entrada]
+  ['golpe en el tobillo', 1, 1, 12, 1], ['contusión en el muslo', 1, 1, 10, 1], ['sobrecarga muscular', 1, 2, 13, 0], ['calambres y fatiga muscular', 1, 1, 7, 0], ['brecha en la cabeza', 1, 1, 4, 1], ['contusión en las costillas', 1, 2, 4, 1], ['lumbalgia', 1, 2, 4, 0], ['conmoción cerebral', 2, 3, 3, 1],
+  ['esguince leve de tobillo', 2, 3, 9, 1], ['elongación en los isquiotibiales', 2, 3, 8, 0], ['molestias en el pubis', 2, 6, 4, 0], ['tendinitis rotuliana', 2, 5, 4, 0], ['esguince de rodilla', 3, 6, 5, 1], ['rotura fibrilar en el gemelo', 3, 5, 7, 0], ['rotura fibrilar en el bíceps femoral', 3, 6, 8, 0], ['rotura fibrilar en el cuádriceps', 4, 7, 5, 0],
+  ['esguince grave de tobillo', 5, 8, 4, 1], ['fractura de un dedo del pie', 4, 6, 2, 1], ['fractura de nariz', 1, 2, 2, 1], ['fractura de muñeca', 3, 5, 1.5, 1], ['luxación de hombro', 5, 8, 2, 1], ['fractura de clavícula', 6, 10, 1.2, 1], ['fractura del quinto metatarsiano', 9, 13, 2, 0], ['rotura parcial del ligamento interno', 6, 10, 2.5, 1],
+  ['rotura de menisco', 7, 14, 2.5, 0], ['pubalgia con operación', 9, 14, 1, 0], ['fractura de peroné', 12, 18, .8, 1], ['fractura de tibia', 22, 30, .3, 1], ['rotura del tendón de Aquiles', 26, 36, .6, 0], ['rotura del ligamento cruzado anterior', 26, 36, 1.4, 0]];
+function lesiona(p, fisio, lista) { // elige lesión por frecuencia y devuelve la ficha
+  const L0 = lista || LESIONES; let t = rnd() * suma(L0, x => x[3]); const l = L0.find(x => (t -= x[3]) <= 0) || L0[0];
+  p.les = Math.max(1, Math.round(ri(l[1], l[2]) * (fisio ? 1.05 - fisio * .06 : 1))); p.lesT = l[0]; return l;
+}
+const semanas = n => n === 1 ? '1 semana' : n + ' semanas';
 /* La media sube o baja según la nota: se acumulan décimas y al llegar a un punto cambia */
 function rendimiento(p, nota, dif, e) {
   if (p.m0 === undefined) p.m0 = p.me; const ed = edad(p), des = p.me + (p.fr || 0) - p.m0; let d = (nota - 6.05 - dif * .4) * .1;
@@ -338,7 +390,7 @@ class Partido {
       return { c, t: { f: t.f, xi: t.xi.slice(), sup: t.sup.slice(), ment: t.ment, pres: t.pres, est: t.est, ent: t.ent, marc: t.marc, pen: t.pen }, g: 0, tiros: 0, pue: 0, cor: 0, fal: 0, pos: 0, cam: 0, am: {}, exp: 0, not: {}, jug: new Set(t.xi.filter(i => i >= 0)) };
     });
     this.eq.forEach(e => { if (e.c === G.yo) { e.coh = cohesion(e.c); e.nuevos = cambiosOnce(e.c); e.xi0 = e.t.xi.slice(); } });
-    this.prev = [0, 0];
+    this.prev = [0, 0]; this.rev = revision(comp, m);
     if (m.leg === 2) { const ida = comp.p.find(x => x.k === m.k && x.t === m.t && x.leg === 1); this.prev = [ida.ga, ida.gh]; }
     this.calcula();
   }
@@ -358,7 +410,7 @@ class Partido {
   }
   elige(e, peso) { const l = []; let t = 0; e.t.xi.forEach((id, i) => { if (id < 0) return; const w = peso(J(id), FORM[e.t.f][i][0]); t += w; l.push([id, t]); }); const r = rnd() * t; return (l.find(x => x[1] >= r) || l[l.length - 1] || [-1])[0]; }
   evento(t, i, o) { const e = Object.assign({ m: this.min, t, i, g: [this.eq[0].g, this.eq[1].g] }, o); this.ev.push(e); this.ult.push(e); return e; }
-  gol(i, id, asis, tipo) { const e = this.eq[i]; e.g++; e.pue++; e.tiros++; this.nota(e, id, 1.1); if (asis >= 0) this.nota(e, asis, .6); this.evento('gol', i, { p: id, p2: asis, tipo }); }
+  gol(i, id, asis, tipo) { const e = this.eq[i]; e.g++; e.pue++; e.tiros++; this.nota(e, id, 1.1); if (asis >= 0) this.nota(e, asis, .6); this.evento('gol', i, { p: id, p2: asis, tipo, var: this.rev && rnd() < .14 ? this.rev : '' }); }
   nota(e, id, v) { e.not[id] = (e.not[id] || 0) + v; }
   sale(i, id) { const e = this.eq[i], k = e.t.xi.indexOf(id); if (k >= 0) e.t.xi[k] = -1; if (k === 0) this.sinPortero(i); return k; }
   sinPortero(i) { const e = this.eq[i]; if (e.t.xi[0] >= 0) return; const s = e.t.sup.find(x => J(x).pos === 0); if (s !== undefined && e.cam < 5) { const v = e.t.xi.map((id, k) => [id, k]).filter(x => x[0] >= 0).pop(); if (v) { this.cambio(i, v[0], s); const k = e.t.xi.indexOf(s); e.t.xi[k] = -1; e.t.xi[0] = s; } } }
@@ -380,7 +432,9 @@ class Partido {
     if (rnd() < .262 * (1 + (e.t.ment - 3) * .05)) this.ocasion(i, e, r);
     else if (rnd() < .035) { e.cor++; }
     if (rnd() < .27) this.falta(1 - i);
-    this.eq.forEach((q, k) => { if (rnd() < .0021 * [.9, 1, 1.35][this.eq[1 - k].t.ent - 1]) this.lesion(k); });
+    if (rnd() < .042) { const id = this.elige(e, (p, s) => s === 0 ? 0 : Math.pow(PESO[s][2], 2)); if (id >= 0) { e.fj = (e.fj || 0) + 1; this.evento('fj', i, { p: id }); } }
+    if (this.rev && rnd() < .0011) { const id = this.elige(e, (p, s) => PESO[s][2]); if (id >= 0) this.evento('varno', i, { p: id }); }
+    this.eq.forEach((q, k) => { if (rnd() < .0046 * [.9, 1, 1.35][this.eq[1 - k].t.ent - 1]) this.lesion(k); });
     this.eq.forEach((q, k) => { if (q.c !== G.yo || this.auto) this.banquillo(k); });
     this.final();
     return this.ult;
@@ -392,6 +446,7 @@ class Partido {
     const fino = Math.exp(((p.at[4] + p.at[7]) / 2 - p.me) * .009), q = rnd();
     const tipo = rnd() < .2 ? 'cabeza' : rnd() < .25 ? 'lejos' : rnd() < .12 ? 'falta' : 'area';
     if (q < e.cal * fino) return this.gol(i, id, tipo === 'falta' ? -1 : asis, tipo);
+    if (rnd() < .0125) { const z = rnd(), otro = this.elige(e, (g, s) => g.id === id ? 0 : PESO[s][2]); e.fj = (e.fj || 0) + (z < .68); return this.evento('anulado', i, { p: id, p2: z < .3 ? otro : id, tipo, txt: z < .68 ? 'fuera de juego' : z < .88 ? 'falta previa' : 'mano', var: this.rev }); }
     e.tiros++;
     if (q < .36) { e.pue++; if (por >= 0) this.nota(r, por, .14); this.evento('parada', i, { p: id, p2: por, tipo }); if (rnd() < .4) e.cor++; } else if (q < .385) this.evento('palo', i, { p: id, tipo }); else this.evento('fuera', i, { p: id, tipo });
   }
@@ -402,21 +457,25 @@ class Partido {
     const am = .155 * [.7, 1, 1.45][e.t.ent - 1] * (.5 + J(id).at[2] / 130);
     const q = rnd();
     if (q < am * .022) this.roja(i, id, 'roja');
-    else if (q < am) { this.nota(e, id, -.25); if (e.am[id]) { if (rnd() < .5) this.roja(i, id, 'doble'); } else { e.am[id] = 1; this.evento('amarilla', i, { p: id }); } }
+    else if (q < am) { this.nota(e, id, -.25); if (e.am[id]) { if (rnd() < .5) this.roja(i, id, 'doble'); } else { e.am[id] = 1; this.evento('amarilla', i, { p: id, txt: pick(AMARILLAS) }); } }
   }
-  roja(i, id, tipo) { this.nota(this.eq[i], id, -1.6); (this.eq[i].rojas = this.eq[i].rojas || []).push(id); this.evento('roja', i, { p: id, tipo }); this.sale(i, id); this.calcula(); }
+  roja(i, id, tipo) {
+    const e = this.eq[i]; let txt = 'doble amarilla', n = 1;
+    if (tipo === 'roja') { let t = rnd() * 100; const m = ROJAS.find(x => (t -= x[1]) <= 0) || ROJAS[0], z = this.comp.tipo === 'euro' ? 4 : { España: 2, Inglaterra: 3 }[C(e.c).p] || 5; txt = m[0]; n = ri(m[z][0], m[z][1]); }
+    this.nota(e, id, -1.6); (e.rojas = e.rojas || []).push([id, tipo, n, txt]); this.evento('roja', i, { p: id, tipo, txt, n, var: tipo === 'roja' && this.rev && rnd() < .35 ? this.rev : '' }); this.sale(i, id); this.calcula();
+  }
   penalti(i, culpable) {
     const e = this.eq[i], r = this.eq[1 - i], id = e.t.pen >= 0 && e.t.xi.includes(e.t.pen) ? e.t.pen : e.t.xi.filter(x => x >= 0).sort((a, b) => J(b).at[7] - J(a).at[7])[0], por = r.t.xi[0];
     if (id === undefined) return;
-    this.evento('penalti', i, { p: id, p2: culpable });
+    this.evento('penalti', i, { p: id, p2: culpable, var: this.rev && rnd() < .3 ? this.rev : '' });
     if (rnd() < lim(.76 + (J(id).at[7] - (por >= 0 ? J(por).at[9] : 20)) * .004, .55, .92)) this.gol(i, id, -1, 'penalti'); else { e.tiros++; if (por >= 0) this.nota(r, por, .8); this.nota(e, id, -.6); this.evento('penfallo', i, { p: id, p2: por }); }
   }
   lesion(i) {
     const e = this.eq[i], id = this.elige(e, (p, s) => (s === 0 ? .3 : 1) * (1.8 - p.en / 100) * (edad(p) > 31 ? 1.4 : 1)); if (id < 0) return;
-    const l = LESIONES[Math.min(LESIONES.length - 1, Math.floor(Math.pow(rnd(), 1.7) * LESIONES.length))], p = J(id);
-    p.les = ri(l[1], l[2]); p.lesT = l[0];
-    if (i >= 0 && e.c === G.yo) p.les = Math.max(1, Math.round(p.les * (1.05 - C(G.yo).emp.fisio.niv * .08)));
-    this.evento('lesion', i, { p: id, txt: l[0] }); const k = this.sale(i, id);
+    const p = J(id), o = this.eq[1 - i], cul = rnd() < .5 ? this.elige(o, (q, s) => s === 0 ? 0 : .5 + q.at[2] / 60) : -1;
+    if (rnd() < .22) { p.en = Math.max(20, p.en - 14); this.evento('golpe', i, { p: id, p2: cul }); return; } // sigue jugando, mermado
+    const l = lesiona(p, e.c === G.yo ? C(G.yo).emp.fisio.niv : 0);
+    this.evento('lesion', i, { p: id, p2: l[4] ? cul : -1, txt: l[0], sem: p.les }); const k = this.sale(i, id);
     if (e.c === G.yo && !this.auto) this.pausa = 'lesion';
     else this.entra(i, k);
     this.calcula();
@@ -448,9 +507,15 @@ class Partido {
     this.eq.forEach(e => { if (e.xi0) { const c = C(e.c); c.coh = lim((c.coh === undefined ? 50 : c.coh) + 6 - e.nuevos * 3.2, 0, 100); c.ult11 = e.xi0; } });
     this.eq.forEach((e, i) => {
       const dif = Math.sign(e.g - this.eq[1 - i].g);
-      if (comp.tipo === 'liga') G.idx[e.c].forEach(id => { const p = J(id); if (p.san) p.san--; });
+      const am = ambito(comp), avisa = [];
+      G.idx[e.c].forEach(id => { const p = J(id); if (!p.sa) return; claves(p, am).forEach(k => { if (p.sa[k] && !--p.sa[k]) delete p.sa[k]; }); totalSan(p); }); // cumplen los sancionados
       G.idx[e.c].forEach(id => { const p = J(id); if (e.jug.has(id)) { const n = lim(6 + dif * .5 + (e.not[id] || 0) + (rnd() - .5) * 1.4 + (this.eq[1 - i].g === 0 && LINEA[p.pos] < 2 ? .5 : 0), 2, 10); p.nt = (p.nt * p.pj + n) / (p.pj + 1); p.pj++; e.not[id] = n; rendimiento(p, n, dif, e); p.mo = lim(p.mo + dif * 4 + (n - 6) * 1.5, 5, 100); } else p.mo = lim(p.mo + dif * 1.5 - (p.me > C(e.c).f0 ? 1.6 : .3), 5, 100); });
-      if (comp.tipo === 'liga') { Object.keys(e.am).forEach(id => { const p = J(id); p.am++; if (p.am % 5 === 0) p.san = 1; }); (e.rojas || []).forEach(id => J(id).san = ri(1, 3)); }
+      const expulsados = e.rojas || [], doble = new Set(expulsados.filter(x => x[1] === 'doble').map(x => x[0]));
+      Object.keys(e.am).forEach(k => { // las amarillas de quien acaba expulsado por doble amonestación no cuentan para el ciclo
+        const p = J(k); p.am++; if (doble.has(p.id)) return; p.ta = p.ta || {}; const n = p.ta[am] = (p.ta[am] || 0) + 1, x = castigo(pais(p), am, n, C(e.c).l, jornada(C(e.c).l)); if (x) { sanciona(p, am, x); avisa.push([p.id, x, `${n} amarillas`]); }
+      });
+      expulsados.forEach(([id, , n, txt]) => { const p = J(id); p.rj = (p.rj || 0) + 1; sanciona(p, am === 'C' && pais(p) === 'Inglaterra' ? 'L' : am, n); avisa.push([id, n, txt]); });
+      e.sanc = avisa; if (e.c === G.yo) { avisa.forEach(([id, n, t]) => noticia('san', `${J(id).n}, sancionado ${n} partido${n > 1 ? 's' : ''} en ${comp.n} por ${t}.`)); this.ev.filter(x => x.t === 'lesion' && x.i === i).forEach(x => noticia('med', `${J(x.p).n} se lesiona: ${x.txt} (${semanas(x.sem)} de baja).`)); }
     });
   }
 }
@@ -517,7 +582,7 @@ function semanal() {
     if (mio) p.mo = lim(p.mo + (62 + emp.psico.niv * 3 - p.mo) * .06, 5, 100); else p.mo += (68 - p.mo) * .06;
   });
   // lesiones en entrenamiento
-  if (rnd() < [.03, .06, .12][c.ent.int] * (1.2 - emp.fisio.niv * .12)) { const p = pick(plantilla(G.yo).filter(x => !x.les)); if (p) { const l = pick(LESIONES.slice(0, 6)); p.les = ri(l[1], l[2]); p.lesT = l[0]; noticia('med', `${p.n} se lesiona entrenando: ${l[0]} (${p.les} sem.).`); } }
+  if (rnd() < [.05, .09, .16][c.ent.int] * (1.2 - emp.fisio.niv * .12)) { const p = pick(plantilla(G.yo).filter(x => !x.les)); if (p) { const l = lesiona(p, emp.fisio.niv, LESIONES.filter(x => !x[4])); noticia('med', `${p.n} se lesiona entrenando: ${l[0]} (${semanas(p.les)}).`); } }
   if ((G.sem + 4) % 4 === 3) evoluciona();
   cantera(); obras(c); finSemana(c); mercadoIA(); ofertasPorMis();
   if (G.sem === 24 || G.sem === 2) noticia('fich', 'Se cierra el mercado de fichajes.');
@@ -732,7 +797,7 @@ function renuevaPlantillas() {
   G.jug.forEach(p => {
     if (!p || p.c === -3) return; if (p.fuera) { G.jug[p.id] = null; return; }
     if (p.ced !== undefined) { mueve(p, p.ced); delete p.ced; }
-    const mio = p.c === G.yo; p.g = p.as = p.pj = p.nt = p.am = p.san = 0; p.m0 = p.me; p.fr = 0; delete p.dm; p.en = 100; p.les = Math.max(0, p.les - 6); if (!p.les) p.lesT = '';
+    const mio = p.c === G.yo; p.g = p.as = p.pj = p.nt = p.am = 0; p.rj = 0; delete p.ta; if (p.sa) { const x = p.sa.L; delete p.sa; if (x) p.sa = { L: x }; } totalSan(p); p.m0 = p.me; p.fr = 0; delete p.dm; p.en = 100; p.les = Math.max(0, p.les - 6); if (!p.les) p.lesT = '';
     if (p.c === -2) return; const e = edad(p);
     if (e >= 33 && rnd() < (e - 32) * .14 - (p.me > 78 ? .15 : 0) + (p.pos === 0 ? -.2 : 0) || e >= 41) { if (mio) noticia('fich', `${p.n} se retira del fútbol a los ${e} años.`); mueve(p, -1); G.jug[p.id] = null; G.seg = G.seg.filter(x => x !== p.id); G.pre = G.pre.filter(x => x.id !== p.id); return; }
     if (p.c === -1) { if (rnd() < .6) { G.jug[p.id] = null; G.seg = G.seg.filter(x => x !== p.id); } return; }
@@ -754,6 +819,6 @@ function ofertasIniciales(pais) { const n = Math.max(...G.ligas.filter(l => l.p 
 /* cambio de club: despido u oferta aceptada */
 function cambiaClub(id) { const v = C(G.yo); ['est', 'emp', 'merch', 'fin', 'ofc', 'tv', 'cam', 'val', 'ent'].forEach(k => delete v[k]); v.pres = finanzasIA(v); G.juv.forEach(x => { J(x).c = -1; J(x).fuera = 1; }); delete G.despido; G.ofM = []; const cp = C(id).p; plantilla(G.yo).forEach(p => p.tv = 0); asume(id); if (G.sem >= 0 && (!G.comp.CO || !L('CO').eq.includes(id)) && G.sem < 1) nuevaCopa(cp); }
 
-const API = { DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, alinea, recoloca, lineas, cohesion, cambiosOnce, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
+const API = { DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; g.jug.forEach(p => { if (p && p.san && !p.sa) p.sa = { L: p.san }; if (p && p.am && !p.ta) p.ta = { L: p.am }; }); }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, alinea, recoloca, dorsal, sancion, apercibido, norma, ambito, semanas, LESIONES, castigo, lineas, cohesion, cambiosOnce, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
 if (typeof module !== 'undefined') module.exports = API; else root.Core = API;
 })(typeof window !== 'undefined' ? window : globalThis);

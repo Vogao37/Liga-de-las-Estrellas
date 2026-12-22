@@ -2,7 +2,10 @@ package es.ligaestrellas.juego;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JsResult;
 import android.webkit.ValueCallback;
@@ -19,6 +22,7 @@ import java.io.IOException;
 public class MainActivity extends Activity {
     private static final String BASE = "https://juego.local/";
     private WebView web;
+    private ValueCallback<Uri[]> foto;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -40,7 +44,7 @@ public class MainActivity extends Activity {
                     String f = r.getUrl().getPath().substring(1);
                     String tipo = f.endsWith(".html") ? "text/html" : f.endsWith(".css") ? "text/css"
                             : f.endsWith(".js") ? "application/javascript"
-                            : f.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
+                            : f.endsWith(".webp") ? "image/webp" : f.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
                     try {
                         return new WebResourceResponse(tipo, "utf-8", getAssets().open("www/" + f));
                     } catch (IOException e) { /* no existe: respuesta vacía */ }
@@ -54,6 +58,21 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            /** Foto de un jugador: abre el selector del sistema, que no necesita permisos. */
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> res, FileChooserParams p) {
+                if (foto != null) foto.onReceiveValue(null);
+                foto = res;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 1);
+                } catch (ActivityNotFoundException e) {
+                    foto = null;
+                    return false;
+                }
+                return true;
+            }
+
             @Override
             public boolean onJsConfirm(WebView v, String url, String msg, final JsResult res) {
                 new AlertDialog.Builder(MainActivity.this).setMessage(msg)
@@ -70,6 +89,14 @@ public class MainActivity extends Activity {
             }
         });
         web.loadUrl(BASE + "index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int cod, int res, Intent d) {
+        if (cod == 1 && foto != null) {
+            foto.onReceiveValue(res == RESULT_OK && d != null && d.getData() != null ? new Uri[] {d.getData()} : null);
+            foto = null;
+        }
     }
 
     @Override
