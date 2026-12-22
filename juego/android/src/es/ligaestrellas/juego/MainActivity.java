@@ -39,7 +39,8 @@ public class MainActivity extends Activity {
                 if (u.startsWith(BASE)) {
                     String f = r.getUrl().getPath().substring(1);
                     String tipo = f.endsWith(".html") ? "text/html" : f.endsWith(".css") ? "text/css"
-                            : f.endsWith(".js") ? "application/javascript" : "application/octet-stream";
+                            : f.endsWith(".js") ? "application/javascript"
+                            : f.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
                     try {
                         return new WebResourceResponse(tipo, "utf-8", getAssets().open("www/" + f));
                     } catch (IOException e) { /* no existe: respuesta vacía */ }

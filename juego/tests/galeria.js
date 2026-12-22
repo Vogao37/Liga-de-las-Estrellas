@@ -1,0 +1,6 @@
+// Fotografía varios estadios.  node tests/galeria.js carpeta "Real Madrid" "Barcelona" ...
+const { chromium } = require('playwright'), path = require('path'), out = process.argv[2], l = process.argv.slice(3);
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 560, height: 400 } }), err = []; p.on('pageerror', e => err.push(e.stack)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
+  await p.setContent('<body style="margin:0"><div id="v" style="width:560px"></div>'); for (const f of ['data', 'three', 'estadios', 'estadio3d']) await p.addScriptTag({ path: path.join(__dirname, '../www/js', f + '.js') });
+  for (let i = 0; i < l.length; i++) { await p.evaluate(n => { const id = DATA.clubes.findIndex(c => c[0] === n), d = DATA.clubes[id]; Estadio3D.muestra(document.querySelector('#v'), { c: { id, n: d[0], c1: d[3], c2: d[4], e: d[5] }, aforo: d[6], base: d[6], prop: .71 }); Estadio3D.vista(.5, .56, 1); }, l[i]); await p.waitForTimeout(350); await p.screenshot({ path: `${out}/st${i}.png` }); }
+  await b.close(); console.log(err.length ? err.slice(0, 3).join('\n') : 'ok'); process.exit(err.length ? 1 : 0); })();

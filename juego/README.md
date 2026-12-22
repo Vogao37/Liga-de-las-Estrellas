@@ -25,3 +25,12 @@ También se juega en el ordenador abriendo `www/index.html`.
 
 Proyecto personal sin ánimo de lucro. Los nombres, datos y escudos pertenecen a sus dueños: no publicar en tiendas.
 La firma `android/debug.keystore` es de pruebas y su contraseña es pública; sirve para actualizar sin perder partidas.
+
+## Novedades de la versión 2.0
+
+- **Menú principal** de cuatro cuadrantes al estilo de los mánager de los 90 (`www/js/arte.js` dibuja los iconos).
+- **Estadios en 3D** que se giran con el dedo. `www/js/estadios.js` tiene una ficha por campo (forma, anfiteatros, techo, fachada, entorno); `estadio3d.js` la convierte en modelo. Los clubes sin ficha usan un modelo genérico según su aforo. Para ver varios: `node tests/galeria.js carpeta "Real Madrid" "Betis"`.
+- **Alineación**: el juego muestra el efecto de cada cambio en defensa, medio, ataque y portería, y la compenetración. `node tests/alineacion.js` mide cuánto cambian los resultados según el once.
+- **Medias**: suben ▲ o bajan ▼ por décimas tras cada partido según la nota (`rendimiento` en `core.js`).
+
+Terceros: three.js (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).

@@ -293,6 +293,15 @@ function recoloca(ids, forma) { // reparte a los mismos jugadores en otra formac
   while (q.length) { let m = null; q.forEach(id => { for (let i = 1; i < 11; i++) if (xi[i] < 0) { const v = nivel(J(id), s[i][0]) / J(id).me; if (!m || v > m[0]) m = [v, id, i]; } }); if (!m) break; xi[m[2]] = m[1]; q.splice(q.indexOf(m[1]), 1); }
   return xi;
 }
+/* Nivel de cada línea [defensa, medio, ataque, portero] de un once concreto */
+function lineas(xi, forma) {
+  const l = [0, 0, 0], w = [0, 0, 0]; let por = 25;
+  FORM[forma].forEach(([s], i) => { const q = xi[i] < 0 ? 28 : nivel(J(xi[i]), s); if (s === 0) por = q; else for (let k = 0; k < 3; k++) { l[k] += PESO[s][k] * q; w[k] += PESO[s][k]; } });
+  return l.map((x, k) => x / w[k] * Math.pow(w[k] / REFP[k], .16)).concat(por);
+}
+/* Compenetración del equipo del usuario: sube al repetir once y baja con muchos cambios */
+const cambiosOnce = c => { const u = C(c).ult11; return u ? C(c).tac.xi.filter(i => i >= 0 && !u.includes(i)).length : 0; };
+const cohesion = c => lim((C(c).coh === undefined ? 50 : C(c).coh) - Math.max(0, cambiosOnce(c) - 2) * 6, 0, 100);
 const puntosXI = (xi, forma) => suma(xi.map((id, i) => id < 0 ? 30 : nivel(J(id), FORM[forma][i][0])), x => x);
 function tacticaIA(club) {
   let mejor = null, mv = -1;
@@ -310,6 +319,14 @@ function repasaAlineacion(club, comp) { // sustituye a los no disponibles; devue
 
 /* ---------- partido ---------- */
 const LESIONES = [['golpe en el tobillo', 1, 1], ['contusión', 1, 1], ['sobrecarga muscular', 1, 2], ['esguince de tobillo', 2, 4], ['elongación', 2, 3], ['rotura fibrilar', 3, 6], ['fractura de un dedo del pie', 4, 6], ['luxación de hombro', 5, 8], ['rotura de menisco', 7, 12], ['fractura de peroné', 12, 18], ['rotura del ligamento cruzado', 22, 32]];
+/* La media sube o baja según la nota: se acumulan décimas y al llegar a un punto cambia */
+function rendimiento(p, nota, dif, e) {
+  if (p.m0 === undefined) p.m0 = p.me; const ed = edad(p), des = p.me + (p.fr || 0) - p.m0; let d = (nota - 6.05 - dif * .4) * .1;
+  d *= d > 0 ? (ed < 22 ? 1.3 : ed > 31 ? .75 : 1) * lim(1 - des / 4, 0, 1.4) * (p.me >= p.pot + 1 ? .5 : 1) : (ed > 31 ? 1.25 : ed < 22 ? .8 : 1) * lim(1 + des / 4, 0, 1.4);
+  d = (d < 0 ? -1 : 1) * Math.max(1, Math.round(Math.min(.4, Math.abs(d)) * 10)) / 10; const antes = p.me; p.fr = Math.round(((p.fr || 0) + d) * 10) / 10;
+  if (p.fr >= 1) { sube(p, 1); p.fr = Math.round((p.fr - 1) * 10) / 10; } else if (p.fr <= -1) { sube(p, -1); p.fr = Math.round((p.fr + 1) * 10) / 10; }
+  p.dm = d; (e.med = e.med || {})[p.id] = { d, antes, ahora: p.me };
+}
 class Partido {
   constructor(m, comp) {
     this.m = m; this.comp = comp; this.min = 0; this.ev = []; this.fin = false; this.pen = null;
@@ -320,16 +337,15 @@ class Partido {
       const t = club.tac;
       return { c, t: { f: t.f, xi: t.xi.slice(), sup: t.sup.slice(), ment: t.ment, pres: t.pres, est: t.est, ent: t.ent, marc: t.marc, pen: t.pen }, g: 0, tiros: 0, pue: 0, cor: 0, fal: 0, pos: 0, cam: 0, am: {}, exp: 0, not: {}, jug: new Set(t.xi.filter(i => i >= 0)) };
     });
+    this.eq.forEach(e => { if (e.c === G.yo) { e.coh = cohesion(e.c); e.nuevos = cambiosOnce(e.c); e.xi0 = e.t.xi.slice(); } });
     this.prev = [0, 0];
     if (m.leg === 2) { const ida = comp.p.find(x => x.k === m.k && x.t === m.t && x.leg === 1); this.prev = [ida.ga, ida.gh]; }
     this.calcula();
   }
   calcula() {
     this.eq.forEach(e => {
-      const l = [0, 0, 0]; let por = 25;
-      e.t.xi.forEach((id, i) => { const s = FORM[e.t.f][i][0], q = id < 0 ? 28 : nivel(J(id), s); if (s === 0) por = q; else for (let k = 0; k < 3; k++) l[k] += PESO[s][k] * q; });
-      const w = [0, 0, 0]; FORM[e.t.f].forEach(([s]) => { for (let k = 0; k < 3; k++) w[k] += PESO[s][k]; });
-      e.l = l.map((x, k) => x / w[k] * Math.pow(w[k] / REFP[k], .16)); e.por = por;
+      const l = lineas(e.t.xi, e.t.f), k = e.coh ? 1 + (e.coh - 50) * .0006 : 1;
+      e.l = l.slice(0, 3).map(x => x * k); e.por = l[3];
     });
   }
   lado(i) {
@@ -429,10 +445,11 @@ class Partido {
     if (this.eq.some(e => e.c === G.yo)) m.ev = this.ev.filter(e => ['gol', 'roja'].includes(e.t)).map(e => [e.m, e.i, J(e.p).n, e.t]);
     if (comp.tab && m.k === undefined) [[x, y], [y, x]].forEach(([a, b]) => { const f = comp.tab.find(t => t.c === a.c); f.pj++; f.gf += a.g; f.gc += b.g; if (a.g > b.g) { f.g++; f.pt += 3; f.u += 'G'; } else if (a.g === b.g) { f.e++; f.pt++; f.u += 'E'; } else { f.p++; f.u += 'P'; } f.u = f.u.slice(-5); });
     if (m.k !== undefined && m.ko) { const t = comp.rondas[m.k][m.t], w = this.ganador(); t.w = w === 0 ? m.h : m.a; }
+    this.eq.forEach(e => { if (e.xi0) { const c = C(e.c); c.coh = lim((c.coh === undefined ? 50 : c.coh) + 6 - e.nuevos * 3.2, 0, 100); c.ult11 = e.xi0; } });
     this.eq.forEach((e, i) => {
       const dif = Math.sign(e.g - this.eq[1 - i].g);
       if (comp.tipo === 'liga') G.idx[e.c].forEach(id => { const p = J(id); if (p.san) p.san--; });
-      G.idx[e.c].forEach(id => { const p = J(id); if (e.jug.has(id)) { const n = lim(6 + dif * .5 + (e.not[id] || 0) + (rnd() - .5) * 1.4 + (this.eq[1 - i].g === 0 && LINEA[p.pos] < 2 ? .5 : 0), 2, 10); p.nt = (p.nt * p.pj + n) / (p.pj + 1); p.pj++; e.not[id] = n; p.mo = lim(p.mo + dif * 4 + (n - 6) * 1.5, 5, 100); } else p.mo = lim(p.mo + dif * 1.5 - (p.me > C(e.c).f0 ? 1.6 : .3), 5, 100); });
+      G.idx[e.c].forEach(id => { const p = J(id); if (e.jug.has(id)) { const n = lim(6 + dif * .5 + (e.not[id] || 0) + (rnd() - .5) * 1.4 + (this.eq[1 - i].g === 0 && LINEA[p.pos] < 2 ? .5 : 0), 2, 10); p.nt = (p.nt * p.pj + n) / (p.pj + 1); p.pj++; e.not[id] = n; rendimiento(p, n, dif, e); p.mo = lim(p.mo + dif * 4 + (n - 6) * 1.5, 5, 100); } else p.mo = lim(p.mo + dif * 1.5 - (p.me > C(e.c).f0 ? 1.6 : .3), 5, 100); });
       if (comp.tipo === 'liga') { Object.keys(e.am).forEach(id => { const p = J(id); p.am++; if (p.am % 5 === 0) p.san = 1; }); (e.rojas || []).forEach(id => J(id).san = ri(1, 3)); }
     });
   }
@@ -678,7 +695,8 @@ function eur(v) { const s = v < 0 ? '-' : ''; v = Math.abs(v); const u = pesetas
 
 /* ---------- fin de temporada ---------- */
 function cierraTemporada() {
-  const mi = C(G.yo), res = { t: `${G.anyo}/${G.anyo + 1}`, camp: [], sube: [], baja: [], club: mi.n };
+  const mi = C(G.yo), medias = plantilla(G.yo).map(p => [p.n, p.pos, p.m0 === undefined ? p.me : p.m0, p.me, p.pj]).sort((a, b) => (b[3] - b[2]) - (a[3] - a[2]) || b[3] - a[3]);
+  const res = { medias, t: `${G.anyo}/${G.anyo + 1}`, camp: [], sube: [], baja: [], club: mi.n };
   const ord = {}; G.ligas.forEach(l => ord[l.id] = ordena(L(l.id)).map(f => f.c));
   G.ligas.forEach(l => { if (l.niv === 1) res.camp.push([l.n, C(ord[l.id][0]).n]); });
   res.pos = ord[mi.l].indexOf(G.yo) + 1; res.liga = L(mi.l).n; res.obj = G.obj; res.logro = res.pos <= G.obj.pos;
@@ -714,7 +732,7 @@ function renuevaPlantillas() {
   G.jug.forEach(p => {
     if (!p || p.c === -3) return; if (p.fuera) { G.jug[p.id] = null; return; }
     if (p.ced !== undefined) { mueve(p, p.ced); delete p.ced; }
-    const mio = p.c === G.yo; p.g = p.as = p.pj = p.nt = p.am = p.san = 0; p.en = 100; p.les = Math.max(0, p.les - 6); if (!p.les) p.lesT = '';
+    const mio = p.c === G.yo; p.g = p.as = p.pj = p.nt = p.am = p.san = 0; p.m0 = p.me; p.fr = 0; delete p.dm; p.en = 100; p.les = Math.max(0, p.les - 6); if (!p.les) p.lesT = '';
     if (p.c === -2) return; const e = edad(p);
     if (e >= 33 && rnd() < (e - 32) * .14 - (p.me > 78 ? .15 : 0) + (p.pos === 0 ? -.2 : 0) || e >= 41) { if (mio) noticia('fich', `${p.n} se retira del fútbol a los ${e} años.`); mueve(p, -1); G.jug[p.id] = null; G.seg = G.seg.filter(x => x !== p.id); G.pre = G.pre.filter(x => x.id !== p.id); return; }
     if (p.c === -1) { if (rnd() < .6) { G.jug[p.id] = null; G.seg = G.seg.filter(x => x !== p.id); } return; }
@@ -736,6 +754,6 @@ function ofertasIniciales(pais) { const n = Math.max(...G.ligas.filter(l => l.p 
 /* cambio de club: despido u oferta aceptada */
 function cambiaClub(id) { const v = C(G.yo); ['est', 'emp', 'merch', 'fin', 'ofc', 'tv', 'cam', 'val', 'ent'].forEach(k => delete v[k]); v.pres = finanzasIA(v); G.juv.forEach(x => { J(x).c = -1; J(x).fuera = 1; }); delete G.despido; G.ofM = []; const cp = C(id).p; plantilla(G.yo).forEach(p => p.tv = 0); asume(id); if (G.sem >= 0 && (!G.comp.CO || !L('CO').eq.includes(id)) && G.sem < 1) nuevaCopa(cp); }
 
-const API = { DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, alinea, recoloca, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
+const API = { DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, alinea, recoloca, lineas, cohesion, cambiosOnce, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
 if (typeof module !== 'undefined') module.exports = API; else root.Core = API;
 })(typeof window !== 'undefined' ? window : globalThis);
