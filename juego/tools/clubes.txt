@@ -1,0 +1,262 @@
+# nombre en los datos | nombre en el juego | color1 | color2 | estadio | aforo   (los campos vacíos se calculan)
+Athletic Club||#d8121b|#ffffff|San Mamés|53331
+Atlético de Madrid||#cb3524|#ffffff|Metropolitano|70692
+CA Osasuna|Osasuna|#c8102e|#0a1a4a|El Sadar|23576
+Celta||#8ac3ee|#ffffff|Balaídos|24870
+D. Alavés|Alavés|#0761af|#ffffff|Mendizorroza|19840
+Elche CF|Elche|#ffffff|#05642c|Martínez Valero|31388
+FC Barcelona|Barcelona|#a50044|#004d98|Camp Nou|99354
+Getafe CF|Getafe|#1a4fa0|#ffffff|Coliseum|16500
+Levante UD|Levante|#005ca5|#b4053f|Ciutat de València|26354
+Málaga CF|Málaga|#5fb0e5|#ffffff|La Rosaleda|30044
+R. Racing Club|Racing de Santander|#ffffff|#0f7a3d|El Sardinero|22222
+RC Deportivo|Deportivo|#0b61b0|#ffffff|Riazor|32490
+RCD Espanyol|Espanyol|#007fc8|#ffffff|RCDE Stadium|40000
+Rayo Vallecano||#ffffff|#e53027|Vallecas|14708
+Real Betis|Betis|#0bb363|#ffffff|Benito Villamarín|60721
+Real Madrid||#ffffff|#febe10|Santiago Bernabéu|83186
+Real Sociedad||#0067b1|#ffffff|Anoeta|39500
+Sevilla FC|Sevilla|#ffffff|#d4021d|Sánchez-Pizjuán|43883
+Valencia CF|Valencia|#ffffff|#ee3524|Mestalla|49430
+Villarreal CF|Villarreal|#ffe667|#005187|La Cerámica|23500
+AD Ceuta FC|Ceuta|#ffffff|#111111|Alfonso Murube|6500
+Albacete BP|Albacete|#ffffff|#a6192e|Carlos Belmonte|17524
+Burgos CF|Burgos|#ffffff|#111111|El Plantío|12194
+CD Castellón|Castellón|#ffffff|#111111|Castalia|15500
+CD Eldense|Eldense|#1c3f94|#c8102e|Nuevo Pepico Amat|5776
+CD Leganés|Leganés|#1c5fa8|#ffffff|Butarque|12454
+CD Tenerife|Tenerife|#ffffff|#14387f|Heliodoro Rodríguez|22824
+CE Sabadell FC|Sabadell|#1d9ad6|#ffffff|Nova Creu Alta|11908
+Celta Fortuna||#8ac3ee|#d2122e|Barreiro|4500
+Cádiz CF|Cádiz|#fdd116|#0045a7|Nuevo Mirandilla|20724
+Córdoba CF|Córdoba|#ffffff|#0b8a42|El Arcángel|21822
+FC Andorra||#1b3f94|#ffd100|Encamp|5000
+Girona FC|Girona|#cd2534|#ffffff|Montilivi|14624
+Granada CF|Granada|#c8102e|#ffffff|Los Cármenes|19336
+R. Oviedo|Real Oviedo|#1a4fa0|#ffffff|Carlos Tartiere|30500
+R. Sporting|Sporting de Gijón|#d8121b|#ffffff|El Molinón|29371
+R. Valladolid CF|Real Valladolid|#5d2e8c|#ffffff|José Zorrilla|27618
+RCD Mallorca|Mallorca|#d8121b|#111111|Son Moix|23142
+Real Sociedad B||#0067b1|#f0c000|Zubieta|2500
+SD Eibar|Eibar|#1b3f94|#a4123f|Ipurua|8164
+UD Almería|Almería|#d8121b|#ffffff|Estadio de los Juegos Mediterráneos|18331
+UD Las Palmas|Las Palmas|#ffe400|#1a4fa0|Gran Canaria|32400
+AD Alcorcón|Alcorcón|||Santo Domingo|5100
+Algeciras CF|Algeciras|||Nuevo Mirador|7200
+Antequera||||El Maulí|6000
+Arenas Club||||Gobela|2000
+Athletic Club B|Bilbao Athletic|||Lezama|3200
+Atlético Madrileño||||Cerro del Espino|3800
+Barakaldo CF|Barakaldo|||Lasesarre|7960
+CD Coria|Coria|||La Isla|3000
+CD Extremadura|Extremadura|||Francisco de la Hera|11580
+CD Lugo|Lugo|||Anxo Carro|7070
+CD Teruel|Teruel|||Pinilla|4500
+CDA Águilas FC|Águilas|||El Rubial|4000
+CE Europa|Europa|||Nou Sardenya|4000
+CP Cacereño|Cacereño|||Príncipe Felipe|7000
+Cultural Leonesa||||Reino de León|13346
+Deportivo Fabril||||Abegondo|1000
+FC Cartagena|Cartagena|||Cartagonova|15105
+Gimnàstic de Tarragona||||Nou Estadi|14591
+Huesca||||El Alcoraz|9100
+Hércules CF|Hércules|||José Rico Pérez|24704
+Juventud Torremolinos CF|Juventud Torremolinos|||El Pozuelo|3000
+Mirandés||||Anduva|5759
+Mérida AD|Mérida|||Romano|14600
+Pontevedra CF|Pontevedra|||Pasarón|10500
+Racing de Ferrol||||A Malata|12043
+Rayo Majadahonda||||Cerro del Espino|3800
+Real Avilés||||Suárez Puerta|5400
+Real Jaén||||La Victoria|12569
+Real Madrid Castilla U21|Real Madrid Castilla|#ffffff|#febe10|Alfredo Di Stéfano|6000
+Real Murcia||||Enrique Roca|31179
+Real Unión Club|Real Unión|||Stadium Gal|5000
+Real Zaragoza||||La Romareda|33608
+SD Ponferradina|Ponferradina|||El Toralín|8400
+UD Ibiza|Ibiza|||Can Misses|6500
+UD Logroñés||||Las Gaunas|16000
+UE Sant Andreu|Sant Andreu|||Narcís Sala|6500
+Unionistas de Salamanca CF|Unionistas|||Reina Sofía|5000
+Unión Deportiva Ourense|UD Ourense|||O Couto|5659
+Villarreal B U23|Villarreal B|||Miralcamp|3500
+Zamora CF|Zamora|||Ruta de la Plata|7813
+AFC Bournemouth|Bournemouth|#da291c|#111111|Vitality|11307
+Arsenal||#ef0107|#ffffff|Emirates|60704
+Aston Villa||#670e36|#95bfe5|Villa Park|42657
+Brentford||#e30613|#ffffff|Gtech|17250
+Brighton||#0057b8|#ffffff|Amex|31800
+Chelsea||#034694|#ffffff|Stamford Bridge|40341
+Coventry City||#59cbe8|#ffffff|CBS Arena|32609
+Crystal Palace||#1b458f|#c4122e|Selhurst Park|25486
+Everton||#003399|#ffffff|Hill Dickinson|52888
+Fulham||#ffffff|#111111|Craven Cottage|29600
+Hull City||#f5a12d|#111111|MKM|25586
+Ipswich|Ipswich Town|#3a64a3|#ffffff|Portman Road|30056
+Leeds United||#ffffff|#1d428a|Elland Road|37645
+Liverpool||#c8102e|#ffffff|Anfield|61276
+Man Utd|Manchester United|#da291c|#111111|Old Trafford|74310
+Manchester City||#6cabdd|#ffffff|Etihad|61470
+Newcastle Utd|Newcastle|#111111|#ffffff|St James' Park|52305
+Nott'm Forest|Nottingham Forest|#dd0000|#ffffff|City Ground|30455
+Spurs|Tottenham|#ffffff|#132257|Tottenham Hotspur|62850
+Sunderland||#eb172b|#ffffff|Stadium of Light|48707
+West Ham||#7a263a|#1bb1e7|London Stadium|62500
+Wolves|Wolverhampton|#fdb913|#111111|Molineux|31750
+Burnley||#6c1d45|#99d6ea|Turf Moor|21944
+Southampton||#d71920|#ffffff|St Mary's|32384
+Norwich||#fff200|#00a650|Carrow Road|27359
+Wrexham||#d8121b|#ffffff|Racecourse Ground|13341
+Charlton Ath|Charlton||||
+QPR|Queens Park Rangers|#1d5ba4|#ffffff||
+Sheffield Utd|Sheffield United|#ee2737|#111111|Bramall Lane|32050
+West Brom|West Bromwich|#122f67|#ffffff|The Hawthorns|26850
+Preston|Preston North End|#ffffff|#1c2c5b||
+Bolton|Bolton Wanderers|#ffffff|#1c2c5b||
+AS Roma|Roma|#8e1f2f|#f0bc42|Olimpico|70634
+Bergamo Calcio|Atalanta|#1e71b8|#111111|Atleti Azzurri|24950
+Bologna||#a21c26|#1a2f48|Dall'Ara|36462
+Cagliari||#a01e2d|#0b2c5c|Unipol Domus|16416
+Como||#0b4ea2|#ffffff|Sinigaglia|12039
+Fiorentina||#592c82|#ffffff|Artemio Franchi|43147
+Frosinone||#ffd800|#0a4b9c|Benito Stirpe|16227
+Genoa||#a71f2d|#0a2240|Luigi Ferraris|33205
+Juventus||#ffffff|#111111|Allianz Stadium|41507
+Latium|Lazio|#87d8f7|#ffffff|Olimpico|70634
+Lecce||#ffed00|#d8121b|Via del Mare|31533
+Lombardia FC|Inter|#0068a8|#111111|San Siro|75817
+Milano FC|Milan|#fb090b|#111111|San Siro|75817
+Monza||#e4002b|#ffffff|Brianteo|17102
+Parma||#ffffff|#1b4094|Ennio Tardini|22352
+SSC Napoli|Napoli|#12a0d7|#ffffff|Diego Armando Maradona|54726
+Sassuolo||#00a752|#111111|Mapei|21525
+Torino||#8a1e03|#ffffff|Olimpico Grande Torino|28177
+Udinese||#ffffff|#111111|Friuli|25144
+Venezia||#1a1a1a|#f58220|Penzo|11150
+L. R. Vicenza|Vicenza|#d8121b|#ffffff||
+Carrarese Calcio|Carrarese||||
+SS Juve Stabia|Juve Stabia|#ffe400|#0a2f7a||
+Sampdoria||#1b5497|#ffffff|Luigi Ferraris|33205
+Palermo||#f4b6cd|#111111|Renzo Barbera|36365
+Hellas Verona||#f8d648|#1a3f8b|Bentegodi|39211
+1. FC Köln|Colonia|#ed1c24|#ffffff|RheinEnergie|50000
+1. FSV Mainz 05|Mainz 05|#c3141e|#ffffff|Mewa Arena|33305
+Borussia Dortmund||#fde100|#111111|Signal Iduna Park|81365
+FC Augsburg|Augsburgo|#ba3733|#46714d|WWK Arena|30660
+FC Bayern München|Bayern Múnich|#dc052d|#ffffff|Allianz Arena|75024
+FC Schalke 04|Schalke 04|#004d9d|#ffffff|Veltins-Arena|62271
+Frankfurt|Eintracht Frankfurt|#e1000f|#111111|Deutsche Bank Park|58000
+Hamburger SV|Hamburgo|#0a3f86|#ffffff|Volksparkstadion|57000
+Leverkusen|Bayer Leverkusen|#e32221|#111111|BayArena|30210
+M'gladbach|Borussia M'gladbach|#ffffff|#1a9d49|Borussia-Park|54042
+RB Leipzig||#ffffff|#dd0741|Red Bull Arena|47069
+SC Freiburg|Friburgo|#e2001a|#111111|Europa-Park|34700
+SC Paderborn 07|Paderborn|#005ca9|#111111|Home Deluxe|15000
+SV Elversberg|Elversberg|#111111|#ffffff|Waldstadion|10000
+SV Werder Bremen|Werder Bremen|#1d9053|#ffffff|Weserstadion|42100
+TSG Hoffenheim|Hoffenheim|#1961b5|#ffffff|PreZero Arena|30150
+Union Berlin||#eb1923|#ffd400|An der Alten Försterei|22012
+VfB Stuttgart|Stuttgart|#ffffff|#e32219|MHPArena|60449
+VfL Wolfsburg|Wolfsburgo|#65b32e|#ffffff|Volkswagen Arena|28917
+Heidenheim||#e2001a|#003b79|Voith-Arena|15000
+Fürth|Greuther Fürth|#009a3d|#ffffff||
+Hertha BSC||#005ca9|#ffffff|Olympiastadion|74475
+AJ Auxerre|Auxerre|#ffffff|#00559f||
+AS Monaco|Mónaco|#e63031|#ffffff|Louis II|18523
+Angers SCO|Angers|#111111|#ffffff||
+ESTAC Troyes|Troyes|#0070b8|#ffffff||
+FC Lorient|Lorient|#f58113|#111111||
+Havre AC|Le Havre|#79bce7|#0b2a4a|Stade Océane|25178
+LOSC Lille|Lille|#e01e13|#20325f|Pierre-Mauroy|50186
+Le Mans FC|Le Mans|#d8121b|#ffd800||
+OGC Nice|Niza|#cd2034|#111111|Allianz Riviera|36178
+OL|Olympique de Lyon|#ffffff|#da001a|Groupama Stadium|59186
+OM|Olympique de Marsella|#ffffff|#2faee0|Vélodrome|67394
+Paris FC||#0b2a5b|#ffffff|Jean-Bouin|19904
+Paris SG|Paris Saint-Germain|#004170|#da291c|Parque de los Príncipes|47929
+RC Lens|Lens|#ec1c24|#fff200|Bollaert|38223
+Stade Brestois 29|Brest|#e30613|#ffffff||
+Stade Rennais FC|Rennes|#e23b30|#111111|Roazhon Park|29778
+Strasbourg|Estrasburgo|#009fe3|#ffffff|La Meinau|26109
+Toulouse FC|Toulouse|#5b2c83|#ffffff||
+FC Nantes|Nantes|#fcd405|#008d3f|La Beaujoire|35322
+AS Saint-Étienne|Saint-Étienne|#00843d|#ffffff|Geoffroy-Guichard|41965
+Dijon Football Côte d’Or|Dijon||||
+FC Sochaux-Montbéliard|Sochaux||||
+FC Porto|Oporto|#00428c|#ffffff|Do Dragão|50033
+SC Braga|Sporting de Braga|#dc052d|#ffffff|Municipal de Braga|30286
+SL Benfica|Benfica|#e83030|#ffffff|Da Luz|68100
+Sporting CP|Sporting de Portugal|#008057|#ffffff|José Alvalade|50095
+Marítimo da Madeira|Marítimo|#0b7a3b|#c8102e||
+Ajax||#ffffff|#d2122e|Johan Cruyff Arena|55865
+AZ|AZ Alkmaar|#db0021|#ffffff||
+Feyenoord||#ed1c24|#ffffff|De Kuip|47500
+PSV|PSV Eindhoven|#ed1c24|#ffffff|Philips Stadion|35000
+N.E.C. Nijmegen|NEC Nijmegen||||
+Beşiktaş||#111111|#ffffff|Beşiktaş Park|42590
+Fenerbahçe||#163962|#ffed00|Şükrü Saracoğlu|47430
+Galatasaray||#a90432|#fdb912|Rams Park|53978
+Trabzonspor||#7c1f3b|#8fc9ea|Papara Park|40782
+Erzurumspor Futbol Kulübü|Erzurumspor||||
+Çorum Futbol Kulübü|Çorum FK||||
+Amed Sportif Faaliyetler|Amedspor||||
+Al Ahli||#0b7a3b|#ffffff||62345
+Al Hilal||#0b4ea2|#ffffff|Kingdom Arena|26000
+Al Ittihad||#ffe400|#111111||62345
+Al Nassr||#ffd800|#1a4fa0|Al-Awwal Park|25000
+Club Brugge|Brujas|#0b6fc2|#111111|Jan Breydel|29062
+RSC Anderlecht|Anderlecht|#5b2c83|#ffffff||
+KRC Genk|Genk|#0b4ea2|#ffffff||
+R. Union St.-G.|Union Saint-Gilloise|#ffe400|#0b4ea2||
+STVV|Sint-Truiden||||
+Sp. Charleroi|Charleroi||||
+Royal Antwerp FC|Amberes||||
+KAA Gent|Gante||||
+Standard Liège|Standard de Lieja|#e30613|#ffffff||
+Boca Juniors||#0b3d91|#fcb514|La Bombonera|54000
+River Plate||#ffffff|#e2001a|Monumental|84567
+Racing Club||#75c5f0|#ffffff|El Cilindro|51389
+Independiente||#d8121b|#ffffff||
+San Lorenzo||#1b3f94|#c8102e||
+Asociación Atlética Estudiantes|Estudiantes de Río Cuarto||||
+Club Atlético Gimnasia y Esgrima|Gimnasia de Mendoza||||
+Dep. Riestra|Deportivo Riestra||||
+Ind. Rivadavia|Independiente Rivadavia||||
+Defensa|Defensa y Justicia|#ffe400|#0b7a3b||
+Argentinos Jrs.|Argentinos Juniors|#d8121b|#ffffff||
+Newell's|Newell's Old Boys|#d8121b|#111111||
+Estudiantes|Estudiantes de La Plata|#d8121b|#ffffff||
+Unión|Unión de Santa Fe|#d8121b|#ffffff||
+Talleres|Talleres de Córdoba|#0b2a5b|#ffffff||
+Inter Miami CF|Inter Miami|#f7b5cd|#111111|Miami Freedom Park|25000
+Red Bulls|New York Red Bulls||||
+New England|New England Revolution||||
+Philadelphia|Philadelphia Union||||
+Sounders FC|Seattle Sounders|#5d9741|#005595||
+Whitecaps FC|Vancouver Whitecaps||||
+SJ Earthquakes|San Jose Earthquakes||||
+Sporting KC|Sporting Kansas City||||
+Atltico de SL|Atlético de San Luis||||
+Club Len|León||||
+FC Jurez|FC Juárez||||
+Quertaro FC|Querétaro||||
+CF Cruz Azul|Cruz Azul|#0b4ea2|#ffffff||
+Club América|América|#ffe400|#0b2a5b|Azteca|83264
+Club Guadalajara|Guadalajara (Chivas)|#d8121b|#ffffff|Akron|46232
+Club Necaxa|Necaxa||||
+Club Pachuca|Pachuca||||
+Club Puebla|Puebla||||
+Club Tigres|Tigres UANL|#fcb514|#0b4ea2||
+Club Tijuana|Tijuana||||
+Toluca FC|Toluca|#d8121b|#ffffff||
+Pumas|Pumas UNAM|#0b2a5b|#c69214||
+Celtic||#0b8a42|#ffffff|Celtic Park|60411
+Rangers||#1b458f|#ffffff|Ibrox|50817
+Alianza Atltico|Alianza Atlético||||
+Macar|Macará||||
+Indep. Medellín|Independiente Medellín||||
+Indep. Santa Fe|Independiente Santa Fe||||
+IDV|Independiente del Valle||||
+Ind. Petrolero|Independiente Petrolero||||
+Uni. Católica|Universidad Católica||||
+City Torque|Montevideo City Torque||||

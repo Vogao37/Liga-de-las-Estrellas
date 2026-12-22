@@ -1,0 +1,102 @@
+package es.ligaestrellas.juego;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.os.Bundle;
+import android.webkit.JsResult;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+
+/** Ventana única que muestra el juego (carpeta assets/www). No pide permisos ni usa internet. */
+public class MainActivity extends Activity {
+    private static final String BASE = "https://juego.local/";
+    private WebView web;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF040D22);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setTextZoom(100);
+        s.setAllowFileAccess(false);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                if (u.startsWith(BASE)) {
+                    String f = r.getUrl().getPath().substring(1);
+                    String tipo = f.endsWith(".html") ? "text/html" : f.endsWith(".css") ? "text/css"
+                            : f.endsWith(".js") ? "application/javascript" : "application/octet-stream";
+                    try {
+                        return new WebResourceResponse(tipo, "utf-8", getAssets().open("www/" + f));
+                    } catch (IOException e) { /* no existe: respuesta vacía */ }
+                }
+                return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onJsConfirm(WebView v, String url, String msg, final JsResult res) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(msg)
+                        .setPositiveButton("Sí", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) { res.confirm(); }
+                        })
+                        .setNegativeButton("No", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) { res.cancel(); }
+                        })
+                        .setOnCancelListener(new DialogInterface.OnCancelListener() {
+                            public void onCancel(DialogInterface d) { res.cancel(); }
+                        }).show();
+                return true;
+            }
+        });
+        web.loadUrl(BASE + "index.html");
+    }
+
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("window.atras ? atras() : false", new ValueCallback<String>() {
+            public void onReceiveValue(String v) {
+                if (!"true".equals(v)) finish();
+            }
+        });
+    }
+
+    @Override
+    protected void onPause() {
+        web.evaluateJavascript("window.enPausa && enPausa(true)", null);
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+        web.evaluateJavascript("window.enPausa && enPausa(false)", null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        web.destroy();
+        super.onDestroy();
+    }
+}
