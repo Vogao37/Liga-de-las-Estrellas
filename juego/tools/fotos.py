@@ -67,8 +67,8 @@ def descarga(ar):
             if time.time() > fin: break
         sys.exit("límite de peticiones: vuelve a intentarlo más tarde")
 
-    def lote(l):
-        q = pide(s.post, "https://commons.wikimedia.org/w/api.php", data=dict(action="query", format="json", formatversion=2, prop="imageinfo", iiprop="url|extmetadata", iiurlwidth=500, iiextmetadatafilter="Artist|LicenseShortName", titles="|".join("File:" + x for x in l))).json()["query"]
+    def lote(l, ancho=500):          # anchos estándar: los originales tienen un límite mucho más estricto
+        q = pide(s.post, "https://commons.wikimedia.org/w/api.php", data=dict(action="query", format="json", formatversion=2, prop="imageinfo", iiprop="url|extmetadata", iiurlwidth=ancho, iiextmetadatafilter="Artist|LicenseShortName", titles="|".join("File:" + x for x in l))).json()["query"]
         vuelta = {x["to"]: x["from"] for x in q.get("normalized", [])}
         for p in q["pages"]:
             if p.get("imageinfo"):
@@ -96,10 +96,13 @@ def descarga(ar):
     for i in range(0, len(cola), 50):
         l = cola[i:i + 50]; falta = sorted({x[4] for x in l} - set(lic))
         if falta: lote(falta)
+        chicas = sorted({x[4] for x in l if (lic[x[4]][2] or "/thumb/").find("/thumb/") < 0})       # original de menos de 500 px
+        if chicas: lote(chicas, 250)
         for _, _, k, n, f in l:
             if time.time() > fin: return print("tiempo agotado")
             L = lic[f]
             if not LIBRES.match(L[0]) or not L[2]: (car / f"{k}.no").write_text("licencia " + L[0]); continue
+            if "/thumb/" not in L[2]: (car / f"{k}.no").write_text("pequeña"); continue
             r = pide(s.get, L[2]); q = recorta(r.content) if r.status_code == 200 else str(r.status_code)
             (car / f"{k}.no").write_text(q) if isinstance(q, str) else (car / f"{k}.webp").write_bytes(q)
         print(i + len(l), "de", len(cola), "· fotos", len(list(car.glob("*.webp"))), flush=True)
