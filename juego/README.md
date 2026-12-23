@@ -42,7 +42,18 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 - **Champions y Europa League** con fase liga de 36 equipos, y Copa con semifinales a doble partido.
 - `node tests/normas.js` comprueba sanciones y calendario; `node tests/partido.js`, los avisos en directo.
 
-Terceros: three.js (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
+Terceros: three.js y las banderas de flag-icons (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
+
+## Novedades de la versión 4.1
+
+- **Cómo mejorar** (menú y Opciones): puesto de cada línea en tu liga y lista de consejos por urgencia, cada uno con su botón. Tras cada partido, «Por qué ha pasado» da los motivos y qué hacer.
+- **Dificultad**: fácil, normal o difícil, al empezar o en Opciones. Cambia las ocasiones de gol, la paciencia de la directiva y los precios.
+- **Dibujo propio**: en «Campo» (y en la pausa del partido) se arrastra a cada jugador; las zonas se colorean según lo que rinde en ellas. Hay topes por zona para que ningún dibujo sea tramposo.
+- **Caras** dibujadas para quien no tiene foto (`www/js/caras.js`), variadas y acordes a cada país. Son inventadas, no retratos. En la ficha, «Otra cara».
+- **Banderas** junto a cada nombre: `tools/banderas.js` monta la lámina `www/banderas.webp`.
+- De PC Fútbol 6 y 7: torneo de verano, trabajo individual del segundo entrenador, despejes, palmarés de cada jugador y búsqueda por nacionalidad.
+
+Prueba: `node tests/v41.js [motor|ui]`.
 
 ## Novedades de la versión 4.0
 

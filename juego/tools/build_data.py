@@ -79,7 +79,8 @@ Panama=Panamá;Guinea-Bissau=Guinea-Bisáu;North Macedonia=Macedonia del Norte;I
 Luxembourg=Luxemburgo;Thailand=Tailandia;Egypt=Egipto;Kenya=Kenia;Comoros=Comoras;Sierra Leone=Sierra Leona
 Moldova=Moldavia;Gabon=Gabón;Azerbaijan=Azerbaiyán;Zimbabwe=Zimbabue;United Arab Emirates=Emiratos Árabes;Syria=Siria
 Dominican Republic=República Dominicana;Equatorial Guinea=Guinea Ecuatorial;Iran=Irán;Lithuania=Lituania;Latvia=Letonia
-Belarus=Bielorrusia;Jordan=Jordania;Philippines=Filipinas;Uzbekistan=Uzbekistán;Benin=Benín""".splitlines():
+Belarus=Bielorrusia;Jordan=Jordania;Philippines=Filipinas;Uzbekistan=Uzbekistán;Benin=Benín
+Antigua and Barbuda=Antigua y Barbuda;Central African Republic=República Centroafricana;Faroe Islands=Islas Feroe;Grenada=Granada;Kazakhstan=Kazajistán;Lebanon=Líbano;Libya=Libia;Malawi=Malaui;New Caledonia=Nueva Caledonia;Palestine=Palestina;Rwanda=Ruanda;St. Lucia=Santa Lucía;The Gambia=Gambia;Trinidad and Tobago=Trinidad y Tobago""".splitlines():
     for par in _l.split(";"):
         a, b = par.split("=")
         PAISES[a] = b
