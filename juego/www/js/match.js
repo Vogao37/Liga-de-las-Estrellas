@@ -3,15 +3,15 @@
 'use strict';
 const K = root.Core;
 const F = {
-  gol: ['¡¡GOOOOL de {p}!! {c} canta gol', '¡Gol, gol, gol! {p} la manda al fondo de las mallas', '¡{p} no perdona! Gol del {c}', '¡Qué definición de {p}! ¡Gol del {c}!'],
-  cabeza: ['¡GOOOL de {p}! Cabezazo imponente al segundo palo', '¡Gol del {c}! {p} se eleva por encima de todos'], lejos: ['¡GOLAZO de {p}! ¡Desde fuera del área, a la escuadra!', '¡Zapatazo de {p} desde la frontal! ¡Gol del {c}!'],
-  falta: ['¡Gol de falta de {p}! ¡La puso donde quiso!'], penalti: ['{p} engaña al portero desde los once metros. ¡Gol!', '{p} transforma el penalti. ¡Gol del {c}!'],
+  gol: ['¡¡GOOOOL de {p}!! {c} canta gol', '¡Gol, gol, gol! {p} la manda al fondo de las mallas', '¡{p} no perdona! Gol {delc}', '¡Qué definición de {p}! ¡Gol {delc}!'],
+  cabeza: ['¡GOOOL de {p}! Cabezazo imponente al segundo palo', '¡Gol {delc}! {p} se eleva por encima de todos'], lejos: ['¡GOLAZO de {p}! ¡Desde fuera del área, a la escuadra!', '¡Zapatazo de {p} desde la frontal! ¡Gol {delc}!'],
+  falta: ['¡Gol de falta de {p}! ¡La puso donde quiso!'], penalti: ['{p} engaña al portero desde los once metros. ¡Gol!', '{p} transforma el penalti. ¡Gol {delc}!'],
   parada: ['Dispara {p}... ¡paradón de {q}!', '{q} vuela y saca el tiro de {p}', 'Buen disparo de {p}, bien colocado {q}', '¡Mano salvadora de {q} ante {p}!'],
   fuera: ['{p} lo intenta, pero se marcha desviado', 'Remate de {p} por encima del larguero', '¡Uy! El disparo de {p} roza el palo', '{p} se precipita y la manda a la grada', 'La defensa bloquea el tiro de {p}'],
   palo: ['¡¡AL PALO!! {p} ha tenido el gol en sus botas', '¡El larguero le niega el gol a {p}!'], amarilla: ['Amarilla para {p} por {txt}', 'El árbitro amonesta a {p}: {txt}', '{p} ve la tarjeta amarilla por {txt}'],
-  roja: ['¡Roja directa a {p} por {txt}! El {c} se queda con uno menos'], doble: ['¡Segunda amarilla para {p}! A la calle'], lesion: ['{p} se retira lesionado{por}: {txt}, {sem} de baja'], golpe: ['{p} recibe un golpe{por}, pero sigue en el campo'], cambio: ['Cambio en el {c}: entra {p}{q2}'],
-  fj: ['Fuera de juego de {p}', 'El asistente levanta la bandera: {p} estaba adelantado', '{p} cae en la trampa del fuera de juego'], anulado: ['¡GOL ANULADO a {p}! {var} por {txt}{de}'], varno: ['El árbitro había pitado penalti a favor del {c}, pero {var2} le corrige: siga el juego'],
-  pen: ['¡PENALTI a favor del {c}! Derribo dentro del área'], penfallo: ['¡Lo ha fallado! {p} desperdicia la pena máxima'], descanso: ['Descanso. Los equipos se marchan a los vestuarios'], prorroga: ['¡Habrá prórroga! 30 minutos más'], final: ['¡Final del partido!'], tanda: ['Tanda de penaltis: gana el {c} ({t})']
+  roja: ['¡Roja directa a {p} por {txt}! {Elc} se queda con uno menos'], doble: ['¡Segunda amarilla para {p}! A la calle'], lesion: ['{p} se retira lesionado{por}: {txt}, {sem} de baja'], golpe: ['{p} recibe un golpe{por}, pero sigue en el campo'], cambio: ['Cambio en {elc}: entra {p}{q2}'],
+  fj: ['Fuera de juego de {p}', 'El asistente levanta la bandera: {p} estaba adelantado', '{p} cae en la trampa del fuera de juego'], anulado: ['¡GOL ANULADO a {p}! {var} por {txt}{de}'], varno: ['El árbitro había pitado penalti a favor {delc}, pero {var2} le corrige: siga el juego'],
+  pen: ['¡PENALTI a favor {delc}! Derribo dentro del área'], penfallo: ['¡Lo ha fallado! {p} desperdicia la pena máxima'], descanso: ['Descanso. Los equipos se marchan a los vestuarios'], prorroga: ['¡Habrá prórroga! 30 minutos más'], final: ['¡Final del partido!'], tanda: ['Tanda de penaltis: gana {elc} ({t})']
 };
 /* Si dos compañeros comparten apellido, se añade la inicial: A. Martín, I. Martín */
 let rep = new Set();
@@ -20,7 +20,7 @@ const corto = n => { const t = n.split(' '); if (t.length < 2 || n.length <= 9 |
 const nom = id => id >= 0 && id !== undefined ? K.J(id).n : '';
 function frase(p, e) {
   const l = e.t === 'gol' ? F[e.tipo] || F.gol : e.t === 'penalti' ? F.pen : e.t === 'roja' && e.tipo === 'doble' ? F.doble : F[e.t]; if (!l) return '';
-  let s = l[Math.floor(Math.random() * l.length)].replace(/{p}/g, nom(e.p)).replace(/{q}/g, nom(e.p2) || 'la defensa').replace(/{c}/g, K.C(p.eq[e.i].c).n).replace('{txt}', e.txt || '').replace('{sem}', e.sem ? K.semanas(e.sem) : '').replace('{por}', e.p2 >= 0 ? ` tras una entrada de ${nom(e.p2)}` : '').replace('{var}', e.var ? `El ${e.var} lo invalida` : 'El asistente señala la infracción,').replace('{var2}', `el ${e.var || p.rev}`).replace('{de}', e.p2 >= 0 && e.p2 !== e.p ? ` de ${nom(e.p2)}` : '').replace('{q2}', e.p2 >= 0 ? ` por ${nom(e.p2)}` : '').replace('{t}', (e.pen || []).join('-'));
+  let s = l[Math.floor(Math.random() * l.length)].replace(/{p}/g, nom(e.p)).replace(/{q}/g, nom(e.p2) || 'la defensa').replace(/{(c|Elc|elc|delc)}/g, (_, q) => { const c = K.C(p.eq[e.i].c); return { c: c.n, Elc: K.El(c), elc: K.el(c), delc: K.del(c) }[q]; }).replace('{txt}', e.txt || '').replace('{sem}', e.sem ? K.semanas(e.sem) : '').replace('{por}', e.p2 >= 0 ? ` tras una entrada de ${nom(e.p2)}` : '').replace('{var}', e.var ? `El ${e.var} lo invalida` : 'El asistente señala la infracción,').replace('{var2}', `el ${e.var || p.rev}`).replace('{de}', e.p2 >= 0 && e.p2 !== e.p ? ` de ${nom(e.p2)}` : '').replace('{q2}', e.p2 >= 0 ? ` por ${nom(e.p2)}` : '').replace('{t}', (e.pen || []).join('-'));
   if (e.t === 'gol' && e.p2 >= 0) s += ` (asistencia de ${nom(e.p2)})`; if (e.var && ['gol', 'penalti', 'roja'].includes(e.t)) s += ` · Confirmado por el ${e.var}`; return s;
 }
 class Campo { // animación: los puntos siguen al balón según su sitio en la táctica

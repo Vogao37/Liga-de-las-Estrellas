@@ -12,7 +12,7 @@ const Vida = d => {
   const paisano = p => com(p, x => x.nac === p.nac && x.id !== p.roz), libre = (p, n) => { p.per = Math.max(p.per || 0, n); };
   /* w peso · si cuándo puede pasar · o con quién · x lo que cuenta · op [texto del botón, qué ocurre → respuesta, 1 si sale bien] */
   const ASUNTOS = {
-    tierra: { w: 3, t: 'Echa de menos su tierra', si: p => fuera(p) && edad(p) < 30, o: paisano, x: p => `Míster, llevo días dándole vueltas a la cabeza. Echo mucho de menos a los míos.`, op: (p, o) => [
+    tierra: { w: 3, t: 'Echa de menos su tierra', si: p => fuera(p) && edad(p) < 30 && (!p.cas || p.id % 3), o: paisano, x: p => `Míster, llevo días dándole vueltas a la cabeza. Echo mucho de menos a los míos.`, op: (p, o) => [
       ['Que pase esta semana en casa', () => { libre(p, 1); bien(p, 14); nota(p, 'Le dejaste ir a ver a los suyos', 1); return ['Mil gracias. Vuelvo con las pilas cargadas.', 1]; }],
       o ? [`Pedir a ${o.n} que le arrope`, () => { bien(p, 9); bien(o, 2); amigos(p, o); nota(p, `${o.n} le ayudó a sentirse en casa`, 1); return [`Me vendrá bien. ${o.n} es de los míos.`, 1]; }] : [`Traer a su familia (${eur(cuesta(p, .01))})`, () => { gasto('atencion', cuesta(p, .01)); bien(p, 11); nota(p, 'Trajiste a su familia', 1); return ['No sé cómo agradecértelo.', 1]; }],
       ['Pedirle que se centre', () => { const k = duro(p); bien(p, k ? 1 : -9); nota(p, 'Le pediste que se centrara', k ? 0 : -1); return [k ? 'Tienes razón, míster.' : 'Pensaba que lo entenderías…', k]; }]] },
@@ -20,7 +20,7 @@ const Vida = d => {
       [`Ponerle un profesor (${eur(cuesta(p, .004))})`, () => { gasto('atencion', cuesta(p, .004)); p.idi = 1; bien(p, 9); nota(p, 'Le pusiste un profesor', 1); return ['Gracias, míster. Poco a poco.', 1]; }],
       o && [`Que le traduzca ${o.n}`, () => { p.idi = 1; bien(p, 6); bien(o, -1); amigos(p, o); return ['Con él me entiendo bien.', 1]; }],
       ['Ya lo irá aprendiendo', () => { bien(p, -6); return ['Vale… lo intentaré.', 0]; }]] },
-    casa: { w: 3, t: 'La mudanza le agobia', si: nuevo, x: () => 'Sigo en un hotel y no encuentro casa. No descanso bien.', op: p => [
+    casa: { w: 3, t: 'La mudanza le agobia', si: p => nuevo(p) && !p.cas, x: () => 'Sigo en un hotel y no encuentro casa. No descanso bien.', op: p => [
       [`Que se encargue el club (${eur(cuesta(p, .012))})`, () => { gasto('atencion', cuesta(p, .012)); bien(p, 11); nota(p, 'El club le buscó casa', 1); return ['Qué peso me quitáis de encima.', 1]; }],
       ['Darle dos tardes libres', () => { p.en = Math.max(30, p.en - 10); bien(p, 5); return ['Con eso me apaño.', 1]; }], ['Que lo resuelva él', () => { bien(p, -6); return ['Entendido.', 0]; }]] },
     familia: { w: 2, t: 'Un asunto familiar', si: p => !p.les, x: () => 'Tengo un asunto familiar y me gustaría estar unos días con los míos.', op: p => [
