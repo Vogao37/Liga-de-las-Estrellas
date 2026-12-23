@@ -8,7 +8,7 @@ También se juega en el ordenador abriendo `www/index.html`.
 | Carpeta | Contenido |
 |---|---|
 | `www/js/core.js` | Motor: partidos, calendario, fichajes, economía, cantera |
-| `www/js/ui.js`, `match.js`, `music.js` | Pantallas, partido en directo, música sintetizada |
+| `www/js/ui.js`, `match.js`, `music.js` | Pantallas, partido en directo, música |
 | `www/js/data.js`, `escudos.js` | Generados por los scripts de `tools/`: no editar a mano |
 | `tools/build_data.py`, `clubes.txt` | Python: crea la base de datos; nombres, colores y estadios editables |
 | `www/escudos/` | Escudos por índice de club (104×120 px) |
@@ -43,6 +43,19 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 - `node tests/normas.js` comprueba sanciones y calendario; `node tests/partido.js`, los avisos en directo.
 
 Terceros: three.js (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
+
+## Novedades de la versión 4.0
+
+- **Vida personal** (`www/js/vida.js`): 18 asuntos con respuestas y consecuencias (nostalgia, casa, familia, roces, prensa, representante…), amistades y enemistades, aprendizaje con un veterano, metas para el año y declaraciones tras el partido. Todo es inventado; los temas delicados (llegar tarde, exámenes) solo les pasan a jugadores inventados.
+- **Rivales con plan** (`plan`): salen a encerrarse, a presionar o a la contra según el rival, y el informe previo lo cuenta. El estilo propio depende de los jugadores (`perfil`): pase y calidad para el toque, velocidad para la contra. Ninguna táctica gana siempre.
+- **Empleados que aconsejan** (`consejos`): cambios, táctica, renovaciones, moral, cantera y tienda, con un botón que lo hace.
+- **Alineación:** «Automática» repite el once y toca como mucho a dos (`alineaSuave`). El once completo (`alinea`), también el de los rivales, ya no deja en el banquillo a quien mejoraría un puesto. Lanzadores de penaltis, faltas y córners, y capitán.
+- **Fichajes:** encargos al secretario técnico, intercambios, rivales que pujan, cesiones con precio, y contrato con papel prometido, casa, coche y cláusula. Trayectoria de cada jugador en su ficha.
+- **Partido:** primas por ganar y modo Resumen, que lo cuenta por escrito en medio minuto.
+- **Música:** ocho temas originales. Las partituras están en `music.js` y `node tools/musica.js` las graba en `www/musica/` (necesita Playwright y ffmpeg).
+- **Equilibrio:** medias que ya no se inflan, menos cracks gratis, masa social con tope, suplentes que se quejan, sin reventa rápida de jugadores y clubes que piden más a quien le sobra el dinero.
+
+Pruebas: `vida.js`, `asuntos.js`, `manager.js`, `novedades.js [dir]`, `musica.js` y `tema.js`, en `tests/`.
 
 ## Novedades de la versión 3.5
 

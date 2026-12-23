@@ -325,13 +325,18 @@ function montaPromociones() {
 
 /* ---------- tácticas ---------- */
 function alinea(club, forma, comp) {
-  const s = FORM[forma], libres = plantilla(club).filter(p => disponible(p, comp)), xi = Array(11).fill(-1);
+  const s = FORM[forma], libres = plantilla(club).filter(p => disponible(p, comp)), M = {}, z = Array(11).fill(-1), usado = libres.map(() => false);
+  s.forEach(([q]) => { if (!M[q]) M[q] = libres.map(p => nivel(p, q)); }); // nivel de cada jugador en cada puesto, una sola vez
+  const v = (k, i) => k < 0 ? -1 : M[s[i][0]][k];
   const orden = [...Array(11).keys()].map(i => ({ i, n: libres.filter(p => factorPos(p, s[i][0]) > .95).length })).sort((a, b) => a.n - b.n);
-  const usados = new Set();
-  orden.forEach(({ i }) => { let m = null, mv = -1; libres.forEach(p => { if (usados.has(p.id)) return; const v = nivel(p, s[i][0]); if (v > mv) { mv = v; m = p; } }); if (m) { xi[i] = m.id; usados.add(m.id); } });
-  // una pasada de intercambios para corregir la asignación voraz
-  for (let a = 0; a < 11; a++) for (let b = a + 1; b < 11; b++) if (xi[a] >= 0 && xi[b] >= 0) { const pa = J(xi[a]), pb = J(xi[b]); if (nivel(pa, s[b][0]) + nivel(pb, s[a][0]) > nivel(pa, s[a][0]) + nivel(pb, s[b][0]) + .1) [xi[a], xi[b]] = [xi[b], xi[a]]; }
-  const res = libres.filter(p => !usados.has(p.id)).sort((x, y) => nivel(y, y.pos) - nivel(x, x.pos)), sup = [];
+  orden.forEach(({ i }) => { let m = -1; libres.forEach((p, k) => { if (!usado[k] && v(k, i) > v(m, i)) m = k; }); if (m >= 0) { z[i] = m; usado[m] = true; } });
+  // corrige la asignación voraz: cambia titulares de sitio y vuelve a mirar el banquillo hasta que nada mejora
+  for (let n = 0, hay = true; hay && n < 4; n++) {
+    hay = false;
+    for (let a = 0; a < 11; a++) for (let b = a + 1; b < 11; b++) if (z[a] >= 0 && z[b] >= 0 && v(z[a], b) + v(z[b], a) > v(z[a], a) + v(z[b], b) + .1) { [z[a], z[b]] = [z[b], z[a]]; hay = true; }
+    for (let i = 0; i < 11; i++) { let m = z[i]; libres.forEach((p, k) => { if (!usado[k] && v(k, i) > v(m, i) + (m === z[i] ? .1 : 0)) m = k; }); if (m !== z[i]) { if (z[i] >= 0) usado[z[i]] = false; z[i] = m; usado[m] = true; hay = true; } }
+  }
+  const xi = z.map(k => k < 0 ? -1 : libres[k].id), res = libres.filter((p, k) => !usado[k]).sort((x, y) => nivel(y, y.pos) - nivel(x, x.pos)), sup = [];
   const por = res.find(p => p.pos === 0); if (por) sup.push(por.id);
   res.forEach(p => { if (sup.length < 9 && p.pos !== 0) sup.push(p.id); });
   return { xi, sup };

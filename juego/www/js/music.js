@@ -134,9 +134,12 @@ function propias(l) { const antes = mias.length; para(); mias = lista(l); nm = 0
 const ultimo = { menu: -1, partido: -1 };
 const clave = t => t.n.normalize('NFD').replace(/[^a-z ]/gi, '').toLowerCase().trim().replace(/ +/g, '-');
 let disco = null, sinDisco = false; // las canciones van ya grabadas; si un fichero falta, se tocan con el sintetizador
-function pon(i) {
+let oculto = false; // la app está en segundo plano
+const enlaces = {}, lee = c => enlaces[c] ? Promise.resolve(enlaces[c]) : location.protocol === 'file:' ? Promise.resolve(`musica/${c}.ogg`) : fetch(`musica/${c}.ogg`).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (b.size < 1e4) throw 0; return enlaces[c] = URL.createObjectURL(new Blob([b], { type: 'audio/ogg' })); });
+function pon(i) { // el fichero se lee entero antes de sonar: así no depende de cómo lo sirva el móvil
   para(); tema = i; ultimo[T[i].tipo] = i; if (sinDisco) return toca(i);
-  const a = disco = new Audio(`musica/${clave(T[i])}.ogg`), falla = () => { if (disco !== a) return; disco = null; sinDisco = true; toca(i); }; a.volume = .6; a.onerror = falla; a.onended = () => { if (disco === a) otra(T[i].tipo); }; a.play().catch(e => { if (e.name === 'NotAllowedError') { if (disco === a) { disco = null; tema = -1; } } });
+  const a = disco = new Audio(), falla = () => { if (disco !== a) return; disco = null; sinDisco = true; toca(i); }; a.volume = .6; a.onended = () => { if (disco === a) otra(T[i].tipo); };
+  lee(clave(T[i])).then(u => { if (disco !== a) return; a.onerror = falla; a.src = u; if (oculto) return; a.play().catch(e => { if (e.name === 'NotAllowedError' && disco === a) { disco = null; tema = -1; } }); }).catch(falla);
 }
 function apaga(a) { let v = a.volume; const f = setInterval(() => { v -= .1; if (v <= 0) { clearInterval(f); a.pause(); a.removeAttribute('src'); } else a.volume = v; }, 40); }
 function toca(i) { paso = 0; sig = ac.currentTime + .1; bus.gain.cancelScheduledValues(0); bus.gain.setValueAtTime(.3, ac.currentTime); reloj = setInterval(bucle, 80); }
@@ -159,5 +162,5 @@ function grada(v) { // rumor del público: 0 lo apaga
   if (!publico) { publico = ac.createBufferSource(); publico.buffer = ruido; publico.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = .6; gPub = ac.createGain(); gPub.gain.value = 0; publico.connect(f); f.connect(gPub); gPub.connect(efx); publico.start(); }
   gPub.gain.setTargetAtTime(v * .16, ac.currentTime, .4);
 }
-root.Sonido = { op, principal, musica, para, siguiente, suena, grada, propias, titulo: () => mias.length ? (au ? mias[nm].n : '') : tema >= 0 ? T[tema].n : '', temas: T.map(t => t.n), claves: T.map(clave), ensaya, pausa: () => { if (ac) ac.suspend(); const x = au || disco; son = !!x && !x.paused; if (son) x.pause(); }, sigue: () => { if (ac) ac.resume(); if (son && op.mus && (au || disco)) (au || disco).play().catch(() => {}); son = false; } };
+root.Sonido = { op, principal, musica, para, siguiente, suena, grada, propias, titulo: () => mias.length ? (au ? mias[nm].n : '') : tema >= 0 ? T[tema].n : '', temas: T.map(t => t.n), claves: T.map(clave), planes: T.map(t => t.plan), ensaya, pausa: () => { if (ac) ac.suspend(); oculto = true; const x = au || disco; son = !!x && (!x.paused || x === disco); if (x) x.pause(); }, sigue: () => { oculto = false; if (ac) ac.resume(); const x = au || disco; if (son && op.mus && x && x.src) x.play().catch(() => {}); son = false; } };
 })(window);
