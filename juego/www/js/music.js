@@ -61,7 +61,7 @@ function bucle() { if (!ac || ac.state !== 'running') return; const t = T[tema],
 let son = false, mias = [], nm = 0, au = null, url = '', fija = null;
 // Tema principal: www/musica/futbol.mp3, en bucle y siempre desde el principio.
 const lista = l => l.length ? l : fija ? [fija] : [];
-const principal = () => fetch('musica/futbol.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b && b.byteLength > 1000) { fija = { n: 'Tema principal', b: new Blob([b], { type: 'audio/mpeg' }) }; if (!mias.length) propias([]); } }).catch(() => {});
+const principal = () => location.protocol === 'file:' ? Promise.resolve() : fetch('musica/futbol.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b && b.byteLength > 1000) { fija = { n: 'Tema principal', b: new Blob([b], { type: 'audio/mpeg' }) }; if (!mias.length) propias([]); } }).catch(() => {});
 function mia(k) { if (!mias.length) return; nm = (k + mias.length) % mias.length; if (!au) { au = new Audio(); au.volume = .55; au.onended = () => mia(nm + 1); } au.loop = mias.length === 1; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(mias[nm].b); au.src = url; au.play().catch(() => {}); }
 function propias(l) { const antes = mias.length; para(); mias = lista(l); nm = 0; if (au) { au.removeAttribute('src'); au = null; } if (op.mus && (mias.length || antes)) musica(); }
 function musica(i) { if (!op.mus || !abre()) return; if (mias.length) { if (!au || au.paused) mia(nm); return; } if (i === undefined) i = tema < 0 ? 0 : tema; if (reloj && i === tema) return; para(); tema = i; paso = 0; sig = ac.currentTime + .1; bus.gain.cancelScheduledValues(0); bus.gain.setValueAtTime(.3, ac.currentTime); reloj = setInterval(bucle, 80); }
