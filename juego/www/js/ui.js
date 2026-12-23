@@ -403,5 +403,5 @@ document.addEventListener('change', e => { if ('musica' in e.target.dataset) { i
 /* Botón «atrás» de Android: devuelve true si el juego lo ha usado */
 window.atras = () => { if (modal.classList.contains('v')) { if (obligado() && !vivo) return true; ACC.cierra(); return true; } if (vivo) { pPausa(); return true; } if (pant === 'portada') return false; if (histo.length) { [pant, sub] = histo.pop(); pinta(); return true; } if (pant !== 'inicio') { pant = 'inicio'; pinta(); return true; } pOpciones(); return true; };
 window.enPausa = p => { if (p) { Sonido.pausa(); if (vivo && !vivo.pausa && !vivo.p.fin) pPausa(); } else Sonido.sigue(); }; document.addEventListener('visibilitychange', () => window.enPausa(document.hidden));
-leeFotos(); portada(); leeMusica().then(() => { if (opc.mus) Sonido.musica(0); });
+leeFotos(); portada(); Sonido.principal().then(leeMusica).then(() => { if (opc.mus) Sonido.musica(0); });
 })();
