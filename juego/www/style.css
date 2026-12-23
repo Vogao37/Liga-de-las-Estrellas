@@ -166,3 +166,4 @@ nav{background:linear-gradient(#1b2f7c,#050a22);border-top:2px solid #6f8fe0}nav
 .prg{height:11px;background:#04102a;border:1px solid #6d86c4;overflow:hidden}.prg i{display:block;height:100%;background:linear-gradient(#9be36b,#2f9a2a)}
 @media (max-width:385px){.cpo aside svg{width:23px}.cpo aside button{padding:0}.tj98 .rol{width:20px}.tj98 td.n{font-size:13px}}
 .bt98{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media (max-width:385px){.bt98 .b98{font-size:8.500px;gap:4px;padding-left:4px;padding-right:4px}nav button{font-size:6.800px}}
+.llama,.dice{padding:5px 0}.llama+.llama,.dice+.dice{border-top:1px solid #ffffff22}.dice i{color:#ffe9a8;font-size:14px}
