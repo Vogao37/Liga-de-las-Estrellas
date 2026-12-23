@@ -58,15 +58,15 @@ function semi(t, k, d) { // toca una semicorchea del tema
 }
 function bucle() { if (!ac || ac.state !== 'running') return; const t = T[tema], d = 60 / t.bpm / 4; if (sig < ac.currentTime) sig = ac.currentTime + .05; while (sig < ac.currentTime + .3) { semi(t, paso, d); sig += d; paso++; if (paso >= 128 * 8) { siguiente(); return; } } }
 /* Canciones propias: ficheros que el usuario elige en su móvil; sustituyen a los temas del juego */
-let son = false, mias = [], nm = 0, au = null, url = '', fija = null, azar = false;
-// Tema principal: www/musica/futbol.mp3, en bucle y empezando cada vez por un punto distinto. Se carga entero para poder saltar dentro de él.
+let son = false, mias = [], nm = 0, au = null, url = '', fija = null;
+// Tema principal: www/musica/futbol.mp3, en bucle y siempre desde el principio.
 const lista = l => l.length ? l : fija ? [fija] : [];
 const principal = () => fetch('musica/futbol.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b && b.byteLength > 1000) { fija = { n: 'Tema principal', b: new Blob([b], { type: 'audio/mpeg' }) }; if (!mias.length) propias([]); } }).catch(() => {});
-function mia(k) { if (!mias.length) return; nm = (k + mias.length) % mias.length; if (!au) { au = new Audio(); au.volume = .55; au.onended = () => mia(nm + 1); au.onloadedmetadata = () => { if (azar && isFinite(au.duration)) au.currentTime = Math.random() * au.duration * .95; azar = false; }; } au.loop = mias.length === 1; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(mias[nm].b); au.src = url; au.play().catch(() => {}); }
+function mia(k) { if (!mias.length) return; nm = (k + mias.length) % mias.length; if (!au) { au = new Audio(); au.volume = .55; au.onended = () => mia(nm + 1); } au.loop = mias.length === 1; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(mias[nm].b); au.src = url; au.play().catch(() => {}); }
 function propias(l) { const antes = mias.length; para(); mias = lista(l); nm = 0; if (au) { au.removeAttribute('src'); au = null; } if (op.mus && (mias.length || antes)) musica(); }
-function musica(i) { if (!op.mus || !abre()) return; if (mias.length) { if (!au || au.paused) { azar = true; mia(nm); } return; } if (i === undefined) i = tema < 0 ? 0 : tema; if (reloj && i === tema) return; para(); tema = i; paso = 0; sig = ac.currentTime + .1; bus.gain.cancelScheduledValues(0); bus.gain.setValueAtTime(.3, ac.currentTime); reloj = setInterval(bucle, 80); }
+function musica(i) { if (!op.mus || !abre()) return; if (mias.length) { if (!au || au.paused) mia(nm); return; } if (i === undefined) i = tema < 0 ? 0 : tema; if (reloj && i === tema) return; para(); tema = i; paso = 0; sig = ac.currentTime + .1; bus.gain.cancelScheduledValues(0); bus.gain.setValueAtTime(.3, ac.currentTime); reloj = setInterval(bucle, 80); }
 function para() { if (au) au.pause(); if (reloj) { clearInterval(reloj); reloj = null; if (ac) bus.gain.setTargetAtTime(0, ac.currentTime, .08); } }
-function siguiente() { if (mias.length) { azar = mias.length === 1; mia(nm + 1); return mias[nm].n; } const n = (tema + 1) % T.length; para(); musica(n); return T[n].n; }
+function siguiente() { if (mias.length) { mia(nm + 1); return mias[nm].n; } const n = (tema + 1) % T.length; para(); musica(n); return T[n].n; }
 const S = {
   clic() { voz('square', 660, ac.currentTime, .05, .1, { sal: efx, a: 880 }); },
   caja() { [988, 1319].forEach((f, i) => voz('square', f, ac.currentTime + i * .08, .16, .12, { sal: efx })); },
