@@ -4,6 +4,7 @@
     pip install "opencv-python-headless<5" pillow requests
     python3 fotos.py empareja --tm carpeta_transfermarkt --trabajo carpeta     # jugador -> archivo de Commons
     python3 fotos.py descarga --trabajo carpeta                                # licencias, miniaturas y recorte
+    python3 fotos.py repasa   --trabajo carpeta                                # pip install onnxruntime; mtcnn-onnxruntime descomprimido en PYTHONPATH
     python3 fotos.py monta    --trabajo carpeta                                # www/fotos/*.webp y www/js/fotos.js
 
 El emparejamiento usa el identificador de Transfermarkt de Wikidata (P2446), más fecha de nacimiento y
@@ -108,6 +109,24 @@ def descarga(ar):
         print(i + len(l), "de", len(cola), "· fotos", len(list(car.glob("*.webp"))), flush=True)
 
 
+def repasa(ar):
+    """Segundo detector (MTCNN) sobre los recortes: retira los que no tienen una cara centrada."""
+    import types, cv2, numpy as np
+    cv2.cv2 = cv2; sys.modules.setdefault("imghdr", types.ModuleType("imghdr"))           # el paquete es anterior a Python 3.13
+    from mtcnn_ort import MTCNN
+    det, car, hecho = MTCNN(min_face_size=30), ar.trabajo / "caras", ar.trabajo / "repasadas.json"
+    ya = set(json.loads(hecho.read_text())) if hecho.exists() else set(); fuera = []
+    for x in sorted(car.glob("*.webp")):
+        if x.stem in ya: continue
+        im = cv2.copyMakeBorder(cv2.cvtColor(cv2.imread(str(x)), cv2.COLOR_BGR2RGB), 24, 24, 24, 24, cv2.BORDER_REPLICATE)
+        im = cv2.resize(im, (288, 288), interpolation=cv2.INTER_CUBIC)
+        try: caras = det.detect_faces(im)
+        except Exception: caras = []
+        if any(q["confidence"] > .9 and abs(q["box"][0] + q["box"][2] / 2 - 144) < 45 and abs(q["box"][1] + q["box"][3] / 2 - 144) < 50 and q["box"][3] > 60 for q in caras): ya.add(x.stem)
+        else: fuera.append(x.stem); (ar.trabajo / "fuera").mkdir(exist_ok=True); x.with_suffix(".no").write_text("sin cara en el repaso"); x.rename(ar.trabajo / "fuera" / x.name)
+    hecho.write_text(json.dumps(sorted(ya))); print("bien", len(ya), "· retiradas", len(fuera))
+
+
 def monta(ar):
     """Una lámina por club (8 columnas de 96 px) y el índice con autor y licencia."""
     from PIL import Image
@@ -136,5 +155,5 @@ def monta(ar):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("paso", choices=["empareja", "descarga", "monta"]); a.add_argument("--tm", type=Path); a.add_argument("--trabajo", type=Path, required=True); a.add_argument("--segundos", type=int, default=3600); a.add_argument("--pausa", type=float, default=1.0)
-    ar = a.parse_args(); {"empareja": empareja, "descarga": descarga, "monta": lambda x: monta(x)}[ar.paso](ar)
+    a.add_argument("paso", choices=["empareja", "descarga", "repasa", "monta"]); a.add_argument("--tm", type=Path); a.add_argument("--trabajo", type=Path, required=True); a.add_argument("--segundos", type=int, default=3600); a.add_argument("--pausa", type=float, default=1.0)
+    ar = a.parse_args(); {"empareja": empareja, "descarga": descarga, "repasa": repasa, "monta": lambda x: monta(x)}[ar.paso](ar)

@@ -11,7 +11,7 @@ También se juega en el ordenador abriendo `www/index.html`.
 | `www/js/ui.js`, `match.js`, `music.js` | Pantallas, partido en directo, música sintetizada |
 | `www/js/data.js`, `escudos.js` | Generados por los scripts de `tools/`: no editar a mano |
 | `tools/build_data.py`, `clubes.txt` | Python: crea la base de datos; nombres, colores y estadios editables |
-| `tools/recorta_escudos.py` | Python: recorta los escudos del cartel |
+| `www/escudos/` | Escudos por índice de club (104×120 px) |
 | `android/compilar.sh` | Genera el APK sin Android Studio |
 | `tests/` | `node tests/sim.js` (temporadas completas), `node tests/ui.js`, `node tests/ui_pro.js` |
 
@@ -43,3 +43,8 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 - `node tests/normas.js` comprueba sanciones y calendario; `node tests/partido.js`, los avisos en directo.
 
 Terceros: three.js (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
+
+## Novedades de la versión 3.1
+- **Escudos** de 461 de los 510 clubes. Primera y Segunda, de los carteles 26/27; el resto, de los repositorios públicos `luukhopman/football-logos`, `diegosy12/Escudos_Futbol_2025-26`, `juanmaioli/EscudosDeFutbol` y `FCLOGO/fclogo.top`, y dos de Wikimedia Commons. Los que faltan (casi todos de 1ª y 2ª RFEF) usan un escudo dibujado con sus colores.
+- **Fotos**: `tools/fotos.py repasa` retira los recortes en los que no hay una cara.
+- El aviso de lesión de un jugador propio se ve entero antes de abrir el menú de cambios.
