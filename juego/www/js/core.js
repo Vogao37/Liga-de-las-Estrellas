@@ -734,7 +734,7 @@ function ofertasComerciales(c) {
 }
 function firma(k, i) { const c = C(G.yo); c[k] = c.ofc[k][i]; delete c.ofc[k]; }
 function cierraComerciales(c) { // al empezar la liga: contratos sin elegir y abonados
-  ['tv', 'cam', 'val'].forEach(k => { if (!c[k] && c.ofc[k]) { c[k] = c.ofc[k][0]; delete c.ofc[k]; } });
+  const sin = ['tv', 'cam', 'val'].filter(k => !c[k] && c.ofc[k]); sin.forEach(k => { c[k] = c.ofc[k][0]; delete c.ofc[k]; }); if (sin.length) noticia('club', `No habías elegido ${sin.map(k => ({ tv: 'la televisión', cam: 'la publicidad de la camiseta', val: 'las vallas' }[k])).join(', ').replace(/, ([^,]*)$/, ' ni $1')}: se ha firmado la oferta con más dinero fijo.`);
   const ref = precioRef(c) * 9; c.abon = Math.round(Math.min(c.a * .8, c.soc * .55 * Math.pow(ref / Math.max(1, c.cuota), 1.2) * (.7 + G.conf / 200)));
   ingreso('abonados', c.abon * c.cuota); noticia('club', `Campaña cerrada con ${c.abon.toLocaleString('es-ES')} abonados.`);
 }

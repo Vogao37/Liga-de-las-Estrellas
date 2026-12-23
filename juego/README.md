@@ -44,6 +44,10 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 
 Terceros: three.js (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
 
+## Novedades de la versión 3.5
+
+- **Seguir:** un solo toque avanza hasta el siguiente partido y lo abre, con un resumen de lo ocurrido entre medias (`jugar` en `ui.js`). Prueba: `node tests/seguir.js [dir] [club]`.
+
 ## Novedades de la versión 3.4
 
 - **Puestos:** la alineación marca en rojo a quien juega fuera de su sitio, con su media real ahí. Eso baja también su nota. Con 18 partidos en un puesto, lo aprende.
