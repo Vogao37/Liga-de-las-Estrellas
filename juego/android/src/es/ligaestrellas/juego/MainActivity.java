@@ -63,9 +63,12 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> res, FileChooserParams p) {
                 if (foto != null) foto.onReceiveValue(null);
                 foto = res;
+                String[] t = p.getAcceptTypes();
+                String tipo = t != null && t.length > 0 && t[0].startsWith("audio") ? "audio/*" : "image/*";
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT)
-                            .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 1);
+                            .addCategory(Intent.CATEGORY_OPENABLE).setType(tipo)
+                            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE), 1);
                 } catch (ActivityNotFoundException e) {
                     foto = null;
                     return false;
@@ -94,7 +97,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int cod, int res, Intent d) {
         if (cod == 1 && foto != null) {
-            foto.onReceiveValue(res == RESULT_OK && d != null && d.getData() != null ? new Uri[] {d.getData()} : null);
+            Uri[] u = null;
+            if (res == RESULT_OK && d != null && d.getClipData() != null) { // varios archivos a la vez
+                u = new Uri[d.getClipData().getItemCount()];
+                for (int i = 0; i < u.length; i++) u[i] = d.getClipData().getItemAt(i).getUri();
+            } else if (res == RESULT_OK && d != null && d.getData() != null) u = new Uri[] {d.getData()};
+            foto.onReceiveValue(u);
             foto = null;
         }
     }

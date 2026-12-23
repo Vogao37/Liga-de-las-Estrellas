@@ -54,7 +54,7 @@ class Campo { // animación: los puntos siguen al balón según su sitio en la t
     c.strokeStyle = '#ffffffb0'; c.lineWidth = Math.max(1, W / 450); c.strokeRect(X(0), Y(0), w, h); c.beginPath(); c.moveTo(X(.5), Y(0)); c.lineTo(X(.5), Y(1)); c.stroke(); c.beginPath(); c.arc(X(.5), Y(.5), h * .14, 0, 7); c.stroke();
     [0, 1].forEach(i => { const s = i ? -1 : 1, x = X(i); c.strokeRect(x, Y(.2), s * w * .157, h * .6); c.strokeRect(x, Y(.365), s * w * .055, h * .27); c.fillStyle = '#fff'; c.fillRect(x - (i ? 0 : m * .45), Y(.43), m * .45, h * .14); });
     const r = W * .0235, tx = [], fs = Math.round(W * .0255), claro = h => { const u = rgb(h); return u[0] * .3 + u[1] * .59 + u[2] * .11 > 150; }; let cer = null, cd = 9; [0, 1].forEach(i => this.p.eq[i].t.xi.forEach((id, k) => { const q = this.d[i][k]; if (id >= 0 && q) { const d = Math.hypot(q.x - this.b.x, (q.y - this.b.y) * .8); if (d < cd) { cd = d; cer = id; } } }));
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    if (cer !== null && cd < .06 && cer !== this.lleva) { this.lleva = cer; if (this.alLlevar) this.alLlevar(cer); } c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     // separa las fichas que se pisan
     const sep = []; [0, 1].forEach(i => this.p.eq[i].t.xi.forEach((id, k) => { const q = this.d[i][k]; if (id >= 0 && q) sep.push({ i, k, x: X(q.x), y: Y(q.y) }); }));
     for (let n = 0; n < 4; n++) for (let u = 0; u < sep.length; u++) for (let v = u + 1; v < sep.length; v++) { const A = sep[u], B = sep[v], dx = B.x - A.x, dy = B.y - A.y || .01 * (v - u), d = Math.hypot(dx, dy), m = r * 2.15; if (d < m) { const f = (m - d) / d / 2; A.x -= dx * f; A.y -= dy * f; B.x += dx * f; B.y += dy * f; } }

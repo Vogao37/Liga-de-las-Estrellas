@@ -273,6 +273,7 @@ function ronda(c, pares) {
   }));
   const y = pares.find(x => x.includes(G.yo)); if (y && c.tipo !== 'playoff') noticia('comp', `Sorteo de ${c.n}, ${c.nom[k].toLowerCase()}: ${C(y[0]).n} - ${C(y[1]).n}.`);
 }
+const trofeo = (c, a, b) => { (G.tro = G.tro || []).push({ id: c.id, n: c.n, a, b }); }; // carteles de campeón pendientes de enseñar
 function avanzaKO(c) {
   const k = c.rondas.length - 1;
   if (k < 0) {
@@ -297,7 +298,7 @@ function avanzaKO(c) {
   if (c.tipo === 'euro' && g.length === 4) G.jug.forEach(p => { if (p && p.ta) delete p.ta.E; }); // tras los cuartos se borran las amarillas
   if (g.length === 1) {
     if (c.campeon === undefined) {
-      c.campeon = g[0]; noticia('comp', `${C(g[0]).n} gana la ${c.n}.`);
+      c.campeon = g[0]; trofeo(c, g[0], r[0].a === g[0] ? r[0].b : r[0].a); noticia('comp', `${C(g[0]).n} gana la ${c.n}.`);
       if (g[0] === G.yo) { G.pal.push({ t: `${G.anyo}/${G.anyo + 1}`, n: c.n, c: G.yo }); ingreso('premios', c.id === 'CH' ? 25e6 : c.id === 'EL' ? 8e6 : 2e6); G.man.pres = lim(G.man.pres + 12, 0, 100); G.conf = lim(G.conf + 20, 0, 100); }
     }
     return;
@@ -537,6 +538,7 @@ function juegaJornada(mio) {
     if (m.h === G.yo || m.a === G.yo) trasMiPartido(p);
   });
   Object.values(G.comp).forEach(c => { if (c.rondas) avanzaKO(c); });
+  const lg = L(C(G.yo).l); if (lg && lg.tipo === 'liga' && !lg.dada && lg.p.length && lg.p.every(m => m.gh !== undefined)) { lg.dada = 1; const o = ordena(lg); trofeo(lg, o[0].c, o[1].c); }
   if (G.slot === 0) G.slot = 1; else { semanal(); G.slot = 0; G.sem++; if (G.sem === 0) { cierraComerciales(C(G.yo)); nuevaCopa(C(G.yo).p); } if (G.sem === 44) montaPromociones(); }
   return res;
 }
@@ -778,7 +780,7 @@ function cierraTemporada() {
   const res4 = baraja(G.clubes.filter(c => c.l === 'ES4')).sort((a, b) => b.f0 + rnd() * 6 - a.f0 - rnd() * 6).slice(0, 10); res4.forEach(c => cambio.push([c.id, 'ES3', 1]));
   cambio.forEach(([c, l, s]) => { C(c).l = l; if (C(c).p === mi.p) (s ? res.sube : res.baja).push(C(c).n); if (c === G.yo) res.mov = s ? 1 : -1; });
   // un filial no puede coincidir con su primer equipo
-  G.clubes.forEach(f => { if (!(f.padre >= 0) || !['ES1', 'ES2'].includes(f.l) || nivLiga(C(f.padre).l) < nivLiga(f.l)) return; const abajo = f.l === 'ES1' ? 'ES2' : 'ES3', x = G.clubes.filter(c => c.l === abajo && !(c.padre >= 0) && !cambio.some(k => k[0] === c.id)).sort((a, b) => b.f0 - a.f0)[0]; if (x) { x.l = f.l; f.l = abajo; if (f.id === G.yo) res.mov = -1; } });
+  G.clubes.forEach(f => { if (!(f.padre >= 0) || !['ES1', 'ES2'].includes(f.l) || nivLiga(C(f.padre).l) < nivLiga(f.l)) return; const abajo = f.l === 'ES1' ? 'ES2' : 'ES3', x = G.clubes.filter(c => c.l.startsWith(abajo) && !(c.padre >= 0) && !cambio.some(k => k[0] === c.id)).sort((a, b) => b.f0 - a.f0)[0]; if (x) { x.l = f.l; f.l = abajo; if (f.id === G.yo) res.mov = -1; } });
   const t3 = G.clubes.filter(c => /^ES3/.test(c.l)), suel = t3.filter(c => c.l === 'ES3'); suel.forEach(c => c.l = G.clubes.filter(x => x.l === 'ES3A').length < 20 ? 'ES3A' : 'ES3B');
   // valoración del mánager
   G.man.pres = lim(G.man.pres + (res.logro ? 8 : -7) + (res.mov || 0) * 9 + (res.pos === 1 ? 8 : 0), 0, 100);

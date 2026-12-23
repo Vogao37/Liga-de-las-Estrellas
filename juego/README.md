@@ -44,7 +44,9 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 
 Terceros: three.js (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
 
-## Novedades de la versión 3.1
+## Novedades de las versiones 3.1 y 3.2
 - **Escudos** de 461 de los 510 clubes. Primera y Segunda, de los carteles 26/27; el resto, de los repositorios públicos `luukhopman/football-logos`, `diegosy12/Escudos_Futbol_2025-26`, `juanmaioli/EscudosDeFutbol` y `FCLOGO/fclogo.top`, y dos de Wikimedia Commons. Los que faltan (casi todos de 1ª y 2ª RFEF) usan un escudo dibujado con sus colores.
 - **Fotos**: `tools/fotos.py repasa` retira los recortes en los que no hay una cara.
 - El aviso de lesión de un jugador propio se ve entero antes de abrir el menú de cambios.
+- **Gestión de la plantilla**, cartel de campeón con la copa y rótulo del jugador que lleva el balón, al estilo de PC Fútbol 6.
+- **Tu música** (Opciones): se eligen canciones del móvil y suenan en lugar de las del juego. Se guardan solo en el dispositivo.
