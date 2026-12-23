@@ -44,6 +44,15 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 
 Terceros: three.js (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
 
+## Novedades de la versión 3.4
+
+- **Puestos:** la alineación marca en rojo a quien juega fuera de su sitio, con su media real ahí. Eso baja también su nota. Con 18 partidos en un puesto, lo aprende.
+- **Memoria y carácter:** seis caracteres, forma según las últimas notas, recuerdos, lo que piensa cada jugador y charlas (felicitar, exigir, prometer minutos) con consecuencias. Son reglas del motor (`vive`, `piensa` y `charla` en `core.js`), no un modelo de lenguaje.
+- **Lesiones:** a partir de la segunda semana hacen perder media; casi toda se recupera jugando.
+- **Cantera:** botón propio en el menú, búsqueda por línea y destino, progreso semanal por décimas, plan de trabajo por juvenil, aviso cuando está listo y vuelta a la cantera hasta los 21 años.
+
+Pruebas: `node tests/memoria.js` y `node tests/vestuario.js [dir]`.
+
 ## Novedades de las versiones 3.1 a 3.3
 - **Escudos** de 461 de los 510 clubes. Primera y Segunda, de los carteles 26/27; el resto, de los repositorios públicos `luukhopman/football-logos`, `diegosy12/Escudos_Futbol_2025-26`, `juanmaioli/EscudosDeFutbol` y `FCLOGO/fclogo.top`, y dos de Wikimedia Commons. Los que faltan (casi todos de 1ª y 2ª RFEF) usan un escudo dibujado con sus colores.
 - **Fotos**: `tools/fotos.py repasa` retira los recortes en los que no hay una cara.

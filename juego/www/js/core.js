@@ -43,7 +43,11 @@ const PESO = [ // [defensa, medio, ataque] que aporta cada puesto
   [.25, .75, .45], [.25, .75, .45], [.08, .45, .85], [.08, .45, .85], [.02, .2, 1]];
 const REFP = [4.7, 4.2, 3.7];
 
-function factorPos(p, s) {
+function factorPos(p, s) { // 1 = rinde al 100 %. Con partidos en un puesto nuevo se va adaptando
+  const f = factorBase(p, s), n = p.ap && s !== 0 && p.pos !== 0 && p.ap[s] || 0; return n && f < .98 ? f + (.98 - f) * Math.min(1, n / APRENDE) : f;
+}
+const APRENDE = 18;
+function factorBase(p, s) {
   if (p.pos === s) return 1;
   if ((p.pos === 0) !== (s === 0)) return .35;
   if (p.alt.includes(s)) return .98;
@@ -51,7 +55,7 @@ function factorPos(p, s) {
   const cerca = { '1,2': .9, '1,3': .88, '2,3': .88, '3,4': .88, '4,5': .95, '5,6': .94, '4,6': .87, '7,9': .97, '8,10': .97, '7,8': .93, '9,10': .94, '6,7': .92, '6,8': .92, '1,7': .9, '2,8': .9, '6,11': .9, '9,11': .91, '10,11': .91, '6,9': .92, '6,10': .92, '5,7': .89, '5,8': .89 };
   return cerca[par] || (Math.abs(LINEA[p.pos] - LINEA[s]) <= 1 ? .8 : .7);
 }
-const nivel = (p, s) => p.me * factorPos(p, s) * (.82 + .18 * p.en / 100) * (.96 + .06 * p.mo / 100);
+const nivel = (p, s) => p.me * factorPos(p, s) * (.82 + .18 * p.en / 100) * (.96 + .06 * p.mo / 100) * (1 + (p.fo || 0) * .012);
 
 /* ---------- jugadores ---------- */
 const J = id => G.jug[id];
@@ -68,7 +72,7 @@ function valor(p) {
 const sueldoRef = p => redondea(45000 * Math.exp(.2 * (p.me - 60)));
 const plantilla = c => G.idx[c].map(J);
 function reindexa() { G.idx = G.clubes.map(() => []); G.jug.forEach(p => { if (p && p.c >= 0) G.idx[p.c].push(p.id); }); }
-function mueve(p, c) { if (p.c >= 0) { const a = G.idx[p.c]; a.splice(a.indexOf(p.id), 1); const t = C(p.c).tac; if (t) { t.xi = t.xi.map(i => i === p.id ? -1 : i); t.sup = t.sup.filter(i => i !== p.id); } } p.c = c; if (c >= 0) G.idx[c].push(p.id); }
+function mueve(p, c) { delete p.prom; p.bq = 0; if (p.c >= 0) { const a = G.idx[p.c]; a.splice(a.indexOf(p.id), 1); const t = C(p.c).tac; if (t) { t.xi = t.xi.map(i => i === p.id ? -1 : i); t.sup = t.sup.filter(i => i !== p.id); } } p.c = c; if (c >= 0) G.idx[c].push(p.id); }
 /* ---------- disciplina: cada competición lleva su cuenta ----------
    L liga · C copa · E Europa. p.ta amarillas del ciclo, p.sa partidos pendientes, p.san total pendiente (para mostrar). */
 const ambito = comp => { const c = typeof comp === 'string' ? L(comp) : comp; return !c ? 'L' : c.tipo === 'euro' ? 'E' : c.tipo === 'copa' ? 'C' : 'L'; };
@@ -373,13 +377,87 @@ function lesiona(p, fisio, lista) { // elige lesión por frecuencia y devuelve l
 }
 const semanas = n => n === 1 ? '1 semana' : n + ' semanas';
 /* La media sube o baja según la nota: se acumulan décimas y al llegar a un punto cambia */
-function rendimiento(p, nota, dif, e) {
+function rendimiento(p, nota, dif, e, goles) {
   if (p.m0 === undefined) p.m0 = p.me; const ed = edad(p), des = p.me + (p.fr || 0) - p.m0; let d = (nota - 6.05 - dif * .4) * .1;
   d *= d > 0 ? (ed < 22 ? 1.3 : ed > 31 ? .75 : 1) * lim(1 - des / 4, 0, 1.4) * (p.me >= p.pot + 1 ? .5 : 1) : (ed > 31 ? 1.25 : ed < 22 ? .8 : 1) * lim(1 + des / 4, 0, 1.4);
-  d = (d < 0 ? -1 : 1) * Math.max(1, Math.round(Math.min(.4, Math.abs(d)) * 10)) / 10; const antes = p.me; p.fr = Math.round(((p.fr || 0) + d) * 10) / 10;
+  if (goles && p.me < p.pot + 2) d += Math.min(.2, goles * .1); // marcar motiva
+  if (p.lp > 0) { const x = Math.min(.15, p.lp); d += x; p.lp = red2(p.lp - x); } // recupera lo perdido por una lesión
+  d = (d < 0 ? -1 : 1) * Math.max(1, Math.round(Math.min(.5, Math.abs(d)) * 10)) / 10; const antes = p.me; p.fr = Math.round(((p.fr || 0) + d) * 10) / 10;
   if (p.fr >= 1) { sube(p, 1); p.fr = Math.round((p.fr - 1) * 10) / 10; } else if (p.fr <= -1) { sube(p, -1); p.fr = Math.round((p.fr + 1) * 10) / 10; }
-  p.dm = d; (e.med = e.med || {})[p.id] = { d, antes, ahora: p.me };
+  if (p.me !== antes) recuerda(p, p.me > antes ? 'sube' : 'baja', p.me); p.dm = d; (e.med = e.med || {})[p.id] = { d, antes, ahora: p.me };
 }
+
+/* ---------- memoria y carácter ----------
+   p.fo forma (-3 a 3) según las últimas notas · p.bq partidos seguidos sin jugar · p.ap partidos en puestos que no son el suyo
+   p.lp media perdida por lesión que puede recuperar · p.hm recuerdos (solo los jugadores del usuario) · p.prom promesa pendiente */
+const red2 = x => Math.round(x * 100) / 100;
+const CARACTER = [ // al alza, a la baja, banquillo, elogio, exigencia
+  { n: 'Ambicioso', d: 'Quiere jugar siempre y crece cuando le exiges', up: 1.1, dn: 1.1, bq: 1.7, el: .9, ex: 1.3 }, { n: 'Profesional', d: 'Cumple siempre, juegue o no', up: .8, dn: .6, bq: .6, el: .8, ex: 1 },
+  { n: 'Temperamental', d: 'Vive a tope lo bueno y lo malo. Mejor no gritarle', up: 1.5, dn: 1.5, bq: 1.3, el: 1.2, ex: -1.3 }, { n: 'Tranquilo', d: 'Casi nada le altera', up: .7, dn: .6, bq: .7, el: .8, ex: .5 },
+  { n: 'Líder', d: 'Se crece en los malos momentos', up: 1.1, dn: .7, bq: 1.2, el: 1, ex: 1.2 }, { n: 'Sensible', d: 'Necesita cariño: los reproches le hunden', up: 1.2, dn: 1.4, bq: 1.2, el: 1.7, ex: -1.6 }];
+const caracter = p => CARACTER[(Math.imul(p.id + 7, 2654435761) >>> 9) % CARACTER.length];
+const animo = (p, v, k) => { p.mo = lim(p.mo + v * (k || (v > 0 ? caracter(p).up : caracter(p).dn)), 0, 100); };
+const mioP = p => p.c === G.yo || p.c === -2;
+function recuerda(p, t, v) { if (!mioP(p)) return; (p.hm = p.hm || []).unshift([G.anyo, G.sem, t, v]); if (p.hm.length > 14) p.hm.length = 14; }
+const RECUERDO = { // [texto, 1 bueno · -1 malo · 0 neutro]
+  gol: [v => v > 1 ? `Marcó ${v} goles en un partido` : 'Marcó un gol', 1], buen: [v => `Gran partido, con un ${v}`, 1], mal: [v => `Mal partido, con un ${v}`, -1], sube: [v => `Su media sube a ${v}`, 1], baja: [v => `Su media baja a ${v}`, -1],
+  les: [v => `Se lesionó: ${v}`, -1], alta: [v => v ? `Volvió de la lesión con ${v} punto${v > 1 ? 's' : ''} menos de media` : 'Volvió de la lesión', 0], banq: [v => `Lleva ${v} partidos seguidos sin jugar`, -1], sitio: [v => `Jugó de ${POS[v]}, que no es su puesto`, -1], apren: [v => `Ha aprendido a jugar de ${POS[v]}`, 1],
+  elog: [v => v ? 'Le felicitaste y lo agradeció' : 'Le felicitaste sin venir a cuento', 1], exig: [v => v ? 'Le exigiste más y respondió bien' : 'Le exigiste más y le sentó mal', 0], prom: [() => 'Le prometiste minutos', 0], cump: [() => 'Cumpliste tu promesa de darle minutos', 1], rota: [() => 'Le prometiste minutos y no cumpliste', -1],
+  sale: [() => 'Pidió salir del club', -1], fich: [() => 'Llegó al club', 1], cant: [() => 'Subió de la cantera al primer equipo', 1], fil: [() => 'Volvió a la cantera para seguir creciendo', 0], capt: [() => 'Entró en la cantera', 1] };
+const recuerdos = p => (p.hm || []).map(([a, s, t, v]) => ({ a, s, t, x: RECUERDO[t][0](v), d: RECUERDO[t][1] }));
+const hubo = (p, t) => (p.hm || []).some(h => h[2] === t);
+/* Lo que cada jugador se lleva de un partido: ánimo, forma, adaptación al puesto y promesas */
+function vive(p, jugo, n, dif, goles, puesto, comp) {
+  const c = caracter(p), mio = p.c === G.yo;
+  if (jugo) {
+    animo(p, dif * 4 + (n - 6) * 1.5 + goles * 3); p.fo = red2(lim((p.fo || 0) * .72 + (n - 6.1) * .55, -3, 3)); p.bq = 0; if (!mio) return;
+    if (goles) recuerda(p, 'gol', goles); else if (n >= 8) recuerda(p, 'buen', n.toFixed(1)); if (n <= 4) recuerda(p, 'mal', n.toFixed(1));
+    if (puesto !== undefined && puesto !== p.pos && !p.alt.includes(puesto) && puesto !== 0 && p.pos !== 0) {
+      p.ap = p.ap || {}; const k = p.ap[puesto] = (p.ap[puesto] || 0) + 1; if (factorBase(p, puesto) < .95) { animo(p, -1.5); if (k === 1) recuerda(p, 'sitio', puesto); }
+      if (k >= APRENDE) { p.alt.push(puesto); delete p.ap[puesto]; recuerda(p, 'apren', puesto); noticia('vest', `${p.n} ya domina el puesto de ${POS[puesto]}.`); }
+    }
+  } else {
+    p.fo = red2((p.fo || 0) * .9); if (p.les || !disponible(p, comp)) { p.mo = lim(p.mo + dif, 0, 100); return; }
+    p.bq = (p.bq || 0) + 1; const imp = p.me > C(p.c).f0 ? 1.6 : .3; animo(p, dif * 1.5, 1); animo(p, -imp, c.bq); if (!mio) return;
+    if (p.bq % 5 === 0) recuerda(p, 'banq', p.bq);
+    if (p.mo < 28 && p.bq >= 5 && rango(p) < 18 && !(p.hm || []).some(h => h[2] === 'sale' && h[0] === G.anyo)) { recuerda(p, 'sale'); noticia('vest', `${p.n} está harto de no jugar y pide salir del club.`); }
+  }
+  if (p.prom) { if (jugo) p.prom.j++; p.prom.q--; if (p.prom.j >= 3) { delete p.prom; animo(p, 6, 1); recuerda(p, 'cump'); } else if (p.prom.q <= 0) { delete p.prom; animo(p, -20, 1); recuerda(p, 'rota'); noticia('vest', `${p.n} dice que le prometiste minutos y no has cumplido.`); } }
+}
+/* Charlas: una cada cuatro semanas por jugador. Lo que contesta depende de su carácter y de lo que recuerda */
+const hablado = p => p.ch && p.ch[0] === G.anyo && G.sem - p.ch[1] < 4 ? 4 - (G.sem - p.ch[1]) : 0;
+function charla(id, t) {
+  const p = J(id), c = caracter(p), f = p.fo || 0; if (hablado(p)) return { e: `Ya hablaste con ${p.n} hace poco. Espera ${semanas(hablado(p))}.` };
+  if (t === 'prom' && (p.prom || p.les || p.san)) return { e: p.prom ? 'Ya le prometiste minutos.' : 'Ahora no puede jugar.' }; p.ch = [G.anyo, G.sem];
+  if (t === 'elog') { const ok = f > .3 || p.pj && p.nt >= 6.4 && f > -.5; animo(p, ok ? 8 : 2, c.el); recuerda(p, 'elog', ok ? 1 : 0); return { ok, x: ok ? 'Gracias, míster. Da gusto que lo valores.' : 'Bueno… tampoco estoy en mi mejor momento, pero gracias.' }; }
+  if (t === 'exig') { const ok = c.ex > 0 && f < .8; if (ok) { animo(p, 6, c.ex); p.fo = red2(lim(f + .6 * c.ex, -3, 3)); } else animo(p, c.ex < 0 ? 7 : -5, c.ex < 0 ? c.ex : 1); recuerda(p, 'exig', ok ? 1 : 0); return { ok, x: ok ? 'Tienes razón. Vas a ver a otro jugador.' : c.ex < 0 ? '¿Me lo dices a mí? Con lo que me esfuerzo…' : 'Estoy jugando bien y aun así me pides más.' }; }
+  const rota = hubo(p, 'rota'); p.prom = { j: 0, q: 6 }; animo(p, rota ? 3 : 12, 1); recuerda(p, 'prom'); return { ok: !rota, x: rota ? 'Ya me lo dijiste una vez y no cumpliste. Lo creeré cuando lo vea.' : 'Eso quería oír. No te voy a fallar.' };
+}
+/* Lo que piensa ahora mismo, según lo que ha vivido */
+function piensa(p) {
+  const h = (p.hm || [])[0], f = p.fo || 0, c = caracter(p).n, e = edad(p), v = l => l[(p.id + G.sem + 8) % l.length], ult = Object.keys(p.ap || {});
+  if (p.c === -2) return p.les ? 'Quiero volver a entrenar cuanto antes.' : listo(p) === 2 ? v(['Míster, me veo preparado para el primer equipo.', 'Creo que ya puedo competir con los mayores.']) : p.mi !== undefined && p.me - p.mi >= 4 ? v(['Noto que mejoro cada mes.', 'El trabajo se está notando.']) : v(['Sueño con debutar en el estadio.', 'Aquí para aprender y trabajar.', 'Quiero ganarme una oportunidad.']);
+  if (p.les) return p.les > 8 ? v(['Se me está haciendo eterno. Voy a perder nivel.', 'Me preocupa cómo volveré después de tanto tiempo parado.']) : v(['Solo pienso en volver.', 'La recuperación va bien.']);
+  if (p.prom) return `Me prometiste minutos: he jugado ${p.prom.j} y necesito 3. Te quedan ${p.prom.q} partido${p.prom.q > 1 ? 's' : ''}.`;
+  if (h && h[2] === 'sale' || p.mo < 20) return v(['Así no puedo seguir. Quiero salir.', 'Prefiero buscar otro equipo.']);
+  if (hubo(p, 'rota') && p.mo < 50) return 'Me diste tu palabra y no la cumpliste. No lo olvido.';
+  if ((p.bq || 0) >= 4) return c === 'Profesional' || c === 'Tranquilo' ? `Llevo ${p.bq} partidos sin jugar. Seguiré trabajando.` : e > 32 ? 'A mi edad entiendo la rotación, pero quiero ayudar.' : `Llevo ${p.bq} partidos sin jugar. ¿Qué más tengo que hacer?`;
+  if (p.lp > .8) return 'Todavía no soy el de antes de la lesión. Necesito partidos.';
+  if (h && h[2] === 'gol' && f > 0) return v(['Estoy enchufado: la veo entrar siempre.', 'Marcar da mucha confianza.']);
+  if (h && h[2] === 'sitio' || ult.length && f < 0) return `Mi puesto es ${POS[p.pos]}. Fuera de él me cuesta.`;
+  if (f > 1) return v(['Estoy en el mejor momento de la temporada.', 'Me sale todo.', 'Con esta confianza puedo con cualquiera.']);
+  if (f < -1) return c === 'Líder' ? 'No estoy bien, pero de esta salgo.' : v(['No me sale nada últimamente.', 'Necesito una buena tarde para recuperar la confianza.']);
+  if (p.ct === G.anyo + 1 && G.sem > 8) return 'Acabo contrato en junio y nadie me dice nada.';
+  return p.mo > 75 ? v(['Muy contento aquí.', 'Hay muy buen ambiente en el vestuario.']) : v(['A seguir trabajando.', 'Quiero más minutos, como todos.', 'Partido a partido.']);
+}
+/* Una lesión larga hace perder media poco a poco; se recupera casi toda jugando */
+function parado(p) {
+  const mio = p.c === G.yo; p.fo = red2((p.fo || 0) * .8); p.mo = lim(p.mo - .8 * caracter(p).dn, 5, 100); p.sp = (p.sp || 0) + 1; if (p.sp < 2) return;
+  const d = .1 * (edad(p) > 31 ? 1.4 : edad(p) < 22 ? .8 : 1) * (mio ? 1.2 - C(G.yo).emp.fisio.niv * .07 : 1); p.fr = red2((p.fr || 0) - d); p.lp = red2((p.lp || 0) + d * .8);
+  if (p.fr <= -1) { p.fr = red2(p.fr + 1); sube(p, -1); p.pl = (p.pl || 0) + 1; if (mio) { recuerda(p, 'baja', p.me); noticia('med', `${p.n} pierde nivel por la lesión (media ${p.me}).`); } }
+}
+function vuelve(p) { recuerda(p, 'alta', p.pl || 0); if (p.sp >= 6) p.fo = -1; delete p.sp; delete p.pl; }
+
 class Partido {
   constructor(m, comp) {
     this.m = m; this.comp = comp; this.min = 0; this.ev = []; this.fin = false; this.pen = null;
@@ -388,7 +466,7 @@ class Partido {
       const club = C(c);
       if (c !== G.yo) { const a = alinea(c, club.tac.f, comp.id); club.tac.xi = a.xi; club.tac.sup = a.sup; } else repasaAlineacion(c, comp.id);
       const t = club.tac;
-      return { c, t: { f: t.f, xi: t.xi.slice(), sup: t.sup.slice(), ment: t.ment, pres: t.pres, est: t.est, ent: t.ent, marc: t.marc, pen: t.pen }, g: 0, tiros: 0, pue: 0, cor: 0, fal: 0, pos: 0, cam: 0, am: {}, exp: 0, not: {}, jug: new Set(t.xi.filter(i => i >= 0)) };
+      return { c, t: { f: t.f, xi: t.xi.slice(), sup: t.sup.slice(), ment: t.ment, pres: t.pres, est: t.est, ent: t.ent, marc: t.marc, pen: t.pen }, g: 0, tiros: 0, pue: 0, cor: 0, fal: 0, pos: 0, cam: 0, am: {}, exp: 0, not: {}, sit: {}, jug: new Set(t.xi.filter(i => i >= 0)) };
     });
     this.eq.forEach(e => { if (e.c === G.yo) { e.coh = cohesion(e.c); e.nuevos = cambiosOnce(e.c); e.xi0 = e.t.xi.slice(); } });
     this.prev = [0, 0]; this.rev = revision(comp, m);
@@ -397,7 +475,7 @@ class Partido {
   }
   calcula() {
     this.eq.forEach(e => {
-      const l = lineas(e.t.xi, e.t.f), k = e.coh ? 1 + (e.coh - 50) * .0006 : 1;
+      e.t.xi.forEach((id, i) => { if (id >= 0) e.sit[id] = FORM[e.t.f][i][0]; }); const l = lineas(e.t.xi, e.t.f), k = e.coh ? 1 + (e.coh - 50) * .0006 : 1;
       e.l = l.slice(0, 3).map(x => x * k); e.por = l[3];
     });
   }
@@ -510,13 +588,18 @@ class Partido {
       const dif = Math.sign(e.g - this.eq[1 - i].g);
       const am = ambito(comp), avisa = [];
       G.idx[e.c].forEach(id => { const p = J(id); if (!p.sa) return; claves(p, am).forEach(k => { if (p.sa[k] && !--p.sa[k]) delete p.sa[k]; }); totalSan(p); }); // cumplen los sancionados
-      G.idx[e.c].forEach(id => { const p = J(id); if (e.jug.has(id)) { const n = lim(6 + dif * .5 + (e.not[id] || 0) + (rnd() - .5) * 1.4 + (this.eq[1 - i].g === 0 && LINEA[p.pos] < 2 ? .5 : 0), 2, 10); p.nt = (p.nt * p.pj + n) / (p.pj + 1); p.pj++; e.not[id] = n; rendimiento(p, n, dif, e); p.mo = lim(p.mo + dif * 4 + (n - 6) * 1.5, 5, 100); } else p.mo = lim(p.mo + dif * 1.5 - (p.me > C(e.c).f0 ? 1.6 : .3), 5, 100); });
+      const gl = {}; this.ev.forEach(x => { if (x.t === 'gol' && x.i === i) gl[x.p] = (gl[x.p] || 0) + 1; });
+      G.idx[e.c].forEach(id => {
+        const p = J(id), g = gl[id] || 0; if (!e.jug.has(id)) return vive(p, 0, 0, dif, 0, undefined, comp.id);
+        const s = e.sit[id], n = lim(6 + dif * .5 + (e.not[id] || 0) + (rnd() - .5) * 1.4 + (this.eq[1 - i].g === 0 && LINEA[p.pos] < 2 ? .5 : 0) - (s === undefined ? 0 : (1 - factorPos(p, s)) * 4), 2, 10);
+        p.nt = (p.nt * p.pj + n) / (p.pj + 1); p.pj++; e.not[id] = n; rendimiento(p, n, dif, e, g); vive(p, 1, n, dif, g, s, comp.id);
+      });
       const expulsados = e.rojas || [], doble = new Set(expulsados.filter(x => x[1] === 'doble').map(x => x[0]));
       Object.keys(e.am).forEach(k => { // las amarillas de quien acaba expulsado por doble amonestación no cuentan para el ciclo
         const p = J(k); p.am++; if (doble.has(p.id)) return; p.ta = p.ta || {}; const n = p.ta[am] = (p.ta[am] || 0) + 1, x = castigo(pais(p), am, n, C(e.c).l, jornada(C(e.c).l)); if (x) { sanciona(p, am, x); avisa.push([p.id, x, `${n} amarillas`]); }
       });
       expulsados.forEach(([id, , n, txt]) => { const p = J(id); p.rj = (p.rj || 0) + 1; sanciona(p, am === 'C' && pais(p) === 'Inglaterra' ? 'L' : am, n); avisa.push([id, n, txt]); });
-      e.sanc = avisa; if (e.c === G.yo) { avisa.forEach(([id, n, t]) => noticia('san', `${J(id).n}, sancionado ${n} partido${n > 1 ? 's' : ''} en ${comp.n} por ${t}.`)); this.ev.filter(x => x.t === 'lesion' && x.i === i).forEach(x => noticia('med', `${J(x.p).n} se lesiona: ${x.txt} (${semanas(x.sem)} de baja).`)); }
+      e.sanc = avisa; if (e.c === G.yo) { avisa.forEach(([id, n, t]) => noticia('san', `${J(id).n}, sancionado ${n} partido${n > 1 ? 's' : ''} en ${comp.n} por ${t}.`)); this.ev.filter(x => x.t === 'lesion' && x.i === i).forEach(x => { recuerda(J(x.p), 'les', `${x.txt}, ${semanas(x.sem)}`); noticia('med', `${J(x.p).n} se lesiona: ${x.txt} (${semanas(x.sem)} de baja).`); }); }
     });
   }
 }
@@ -580,11 +663,11 @@ function semanal() {
     if (!p || p.c < 0) return;
     const mio = p.c === G.yo;
     p.en = lim(p.en + (mio ? 19 + emp.fisico.niv * 2 + s.ciudad - c.ent.int * 3.5 : 24) + p.at[1] * .06 - (edad(p) > 32 ? 2.5 : 0), 0, 100);
-    if (p.les) { p.les--; if (!p.les) { p.en = Math.min(p.en, 72); if (mio) noticia('med', `${p.n} recibe el alta médica.`); p.lesT = ''; } }
+    if (p.les) { parado(p); p.les--; if (!p.les) { vuelve(p); p.en = Math.min(p.en, 72); if (mio) noticia('med', `${p.n} recibe el alta médica.`); p.lesT = ''; } }
     if (mio) p.mo = lim(p.mo + (62 + emp.psico.niv * 3 - p.mo) * .06, 5, 100); else p.mo += (68 - p.mo) * .06;
   });
   // lesiones en entrenamiento
-  if (rnd() < [.05, .09, .16][c.ent.int] * (1.2 - emp.fisio.niv * .12)) { const p = pick(plantilla(G.yo).filter(x => !x.les)); if (p) { const l = lesiona(p, emp.fisio.niv, LESIONES.filter(x => !x[4])); noticia('med', `${p.n} se lesiona entrenando: ${l[0]} (${semanas(p.les)}).`); } }
+  if (rnd() < [.05, .09, .16][c.ent.int] * (1.2 - emp.fisio.niv * .12)) { const p = pick(plantilla(G.yo).filter(x => !x.les)); if (p) { const l = lesiona(p, emp.fisio.niv, LESIONES.filter(x => !x[4])); recuerda(p, 'les', `${l[0]}, ${semanas(p.les)}`); noticia('med', `${p.n} se lesiona entrenando: ${l[0]} (${semanas(p.les)}).`); } }
   if ((G.sem + 4) % 4 === 3) evoluciona();
   cantera(); obras(c); finSemana(c); mercadoIA(); ofertasPorMis();
   if (G.sem === 24 || G.sem === 2) noticia('fich', 'Se cierra el mercado de fichajes.');
@@ -593,7 +676,7 @@ function semanal() {
   if (G.conf < 25 && G.sem > 8 && G.sem % 3 === 0) noticia('club', 'La directiva está muy descontenta. Tu puesto peligra.');
   if (G.conf <= 5 && G.sem > 8 && G.sem < FINLIGA) G.despido = 1;
 }
-function sube(p, n, foco) { p.me = lim(p.me + n, 40, 96); const k = foco && foco.length ? foco : [0, 1, 3, 4, 5, 6, 7, 8]; for (let i = 0; i < 3; i++) { const a = p.pos === 0 && i < 2 ? 9 : pick(k); p.at[a] = lim(p.at[a] + n * ri(1, 2), 5, 98); } if (p.pos === 0) p.at[9] = lim(p.at[9] + n, 5, 98); }
+function sube(p, n, foco) { p.me = lim(p.me + n, 30, 96); const k = foco && foco.length ? foco : [0, 1, 3, 4, 5, 6, 7, 8]; for (let i = 0; i < 3; i++) { const a = p.pos === 0 && i < 2 ? 9 : pick(k); p.at[a] = lim(p.at[a] + n * ri(1, 2), 5, 98); } if (p.pos === 0) p.at[9] = lim(p.at[9] + n, 5, 98); }
 const FOCOS = [['General', []], ['Físico', [0, 1]], ['Técnica', [3, 5]], ['Pase y control', [6, 3]], ['Ataque', [4, 7]], ['Defensa', [8, 1]], ['Porteros', [9]]];
 function evoluciona() {
   const c = C(G.yo);
@@ -601,7 +684,7 @@ function evoluciona() {
     if (!p || p.c < 0) return; const e = edad(p), mio = p.c === G.yo;
     const tr = mio ? .75 + c.emp.segundo.niv * .1 + c.ent.int * .12 + c.est.serv.ciudad * .04 : 1;
     const foco = mio ? FOCOS[c.ent.foco][1] : null;
-    if (e < 29 && p.me < p.pot) { const juega = p.pj > G.sem * .35 ? 1.35 : .75; if (rnd() < (e < 21 ? .26 : e < 24 ? .19 : .1) * tr * juega) { sube(p, 1, foco); if (mio) { p.sub = G.sem; noticia('ent', `${p.n} progresa en los entrenamientos (media ${p.me}).`); } } } else if (e > 31 && rnd() < (e - 30) * .035 * (p.pos === 0 ? .4 : 1) * (mio ? 1.25 - c.emp.fisico.niv * .08 : 1)) sube(p, -1);
+    if (p.les) return; if (e < 29 && p.me < p.pot) { const juega = p.pj > G.sem * .35 ? 1.35 : .75; if (rnd() < (e < 21 ? .26 : e < 24 ? .19 : .1) * tr * juega) { sube(p, 1, foco); if (mio) { p.sub = G.sem; recuerda(p, 'sube', p.me); noticia('ent', `${p.n} progresa en los entrenamientos (media ${p.me}).`); } } } else if (e > 31 && rnd() < (e - 30) * .035 * (p.pos === 0 ? .4 : 1) * (mio ? 1.25 - c.emp.fisico.niv * .08 : 1)) sube(p, -1);
     else if (mio && c.ent.foco && rnd() < .12 * tr) { const a = pick(FOCOS[c.ent.foco][1]); if (a !== 9 || p.pos === 0) p.at[a] = lim(p.at[a] + 1, 5, 98); }
   });
 }
@@ -657,24 +740,35 @@ function cierraComerciales(c) { // al empezar la liga: contratos sin elegir y ab
 }
 
 /* ---------- cantera ---------- */
-function juvenil(bono, nac) {
+const MAXJUV = 25, EDJUV = 21, PLANES = ['Suave', 'Normal', 'Intensivo'];
+function juvenil(bono, nac, lin) {
   const c = C(G.yo), q = c.emp.juven.niv * .9 + c.est.serv.ciudad * .7 + (bono || 0), e = ri(15, 17), base = c.f0 * .45 + 33;
   const pot = lim(Math.round(base + q + (rnd() + rnd() + rnd() - 1.5) * 13 + (rnd() < .05 ? 9 : 0)), 50, 94);
-  const p = joven(G.yo, e, lim(Math.round(pot - 15 - (18 - e) * 2.5 + ri(-4, 3)), 35, 70), pot, undefined, nac); p.c = -2; return p;
+  const p = joven(G.yo, e, lim(Math.round(pot - 15 - (18 - e) * 2.5 + ri(-4, 3)), 35, 70), pot, lin === undefined || lin < 0 ? undefined : pick([[0], [1, 2, 3, 3], [4, 5, 5, 6, 7, 8], [9, 10, 11, 11]][lin]), nac); p.c = -2; p.mi = p.me; recuerda(p, 'capt'); return p;
 }
+/* 2 = ya tiene nivel de convocado en su línea, 1 = le falta poco, 0 = verde */
+function corte(p) { const l = plantilla(G.yo).filter(x => LINEA[x.pos] === LINEA[p.pos]).map(x => x.me).sort((a, b) => b - a); return l[Math.min(l.length - 1, [1, 5, 5, 3][LINEA[p.pos]])] || 50; }
+const listo = p => { const d = p.me - corte(p); return d >= 0 ? 2 : d >= -4 ? 1 : 0; };
 const DESTINOS = [['Provincia', 2e4, 0, ['España']], ['Todo el país', 9e4, 1.5, ['España']], ['Europa', 2.5e5, 3, ['Portugal', 'Francia', 'Países Bajos', 'Bélgica', 'Croacia', 'Serbia']], ['África', 3e5, 3.5, ['Senegal', 'Nigeria', 'Ghana', 'Costa de Marfil', 'Marruecos', 'Mali']], ['Sudamérica', 5e5, 4.5, ['Argentina', 'Brasil', 'Uruguay', 'Colombia', 'Ecuador']]];
-function capta(i) { const c = C(G.yo), k = DESTINOS[i][1]; if (G.cap) return 'Ya hay un viaje en marcha.'; if (c.caja < k) return 'No hay dinero en caja.'; gasto('cantera', k); G.cap = { i, s: 3 + (i > 1 ? 2 : 0) }; return ''; }
+function capta(i, lin) { const c = C(G.yo), k = DESTINOS[i][1]; if (G.cap) return 'Ya hay un viaje en marcha.'; if (G.juv.length >= MAXJUV) return `La cantera está llena (${MAXJUV}). Sube o descarta a alguno.`; if (c.caja < k) return 'No hay dinero en caja.'; gasto('cantera', k); G.cap = { i, s: 3 + (i > 1 ? 2 : 0), lin }; return ''; }
 function cantera() {
   const c = C(G.yo);
-  G.juv.forEach(id => { const p = J(id); if (p.me < p.pot && rnd() < .13 + c.emp.juven.niv * .025 + c.est.serv.ciudad * .015) sube(p, 1); });
+  G.juv.forEach(id => { // cada semana entrenan y juegan con los juveniles; el progreso se acumula por décimas
+    const p = J(id), pl = p.plan === undefined ? 1 : p.plan; if (p.mi === undefined) p.mi = p.me; if (p.les) { if (!--p.les) { p.lesT = ''; recuerda(p, 'alta', 0); } return; }
+    if (G.sem >= 0 && G.sem < FINLIGA) { const n = lim(6.2 + (p.mo - 65) * .015 + (rnd() + rnd() - 1) * 2.4, 3, 10), g = rnd() < [0, .03, .1, .35][LINEA[p.pos]] * (n > 6.5 ? 1.7 : .7) ? 1 : 0; p.jn = red2(n); p.jp = (p.jp || 0) + 1; p.jg = (p.jg || 0) + g; animo(p, (n - 6) * 1.5 + g * 2); p.fo = red2(lim((p.fo || 0) * .72 + (n - 6.1) * .55, -3, 3)); }
+    if (p.me < p.pot) { p.fr = red2((p.fr || 0) + (.13 + c.emp.juven.niv * .025 + c.est.serv.ciudad * .015) * [.75, 1, 1.35][pl] * (1 + (p.fo || 0) * .12) * (.85 + p.mo / 460)); if (p.fr >= 1) { p.fr = red2(p.fr - 1); sube(p, 1, p.foco ? FOCOS[p.foco][1].concat(0, 1, 3, 6) : null); recuerda(p, 'sube', p.me); } }
+    if (rnd() < [.003, .007, .02][pl]) { const l = lesiona(p, c.emp.fisio.niv, LESIONES.filter(x => !x[4] && x[2] < 9)); recuerda(p, 'les', `${l[0]}, ${semanas(p.les)}`); }
+    if (!p.li && listo(p) === 2) { p.li = 1; noticia('cant', `${p.n} (${POS[p.pos]}, media ${p.me}) está listo para subir al primer equipo.`); }
+  });
   if (G.cap && --G.cap.s <= 0) {
     const d = DESTINOS[G.cap.i], l = [], pais = NACP[c.p] || c.p, n = ri(1, 3);
-    for (let i = 0; i < n; i++) { let nac = DATA.nac.indexOf(G.cap.i < 2 ? pais : pick(d[3])); if (nac < 0) nac = undefined; const p = juvenil(d[2], nac); G.juv.push(p.id); l.push(p.n); }
+    for (let i = 0; i < n; i++) { let nac = DATA.nac.indexOf(G.cap.i < 2 ? pais : pick(d[3])); if (nac < 0) nac = undefined; const p = juvenil(d[2], nac, G.cap.lin); G.juv.push(p.id); l.push(p.n); }
     noticia('cant', `Los ojeadores vuelven de «${d[0]}» con ${l.join(', ')}.`); G.cap = null;
   }
 }
 const NACP = { 'EE. UU.': 'Estados Unidos' };
-function promociona(id) { const p = J(id); if (G.idx[G.yo].length >= 35) return 'La plantilla está completa (35).'; G.juv = G.juv.filter(x => x !== id); contrato(p, 4); p.su = redondea(p.su * .6); p.can = 1; mueve(p, G.yo); noticia('cant', `${p.n} sube al primer equipo.`); return ''; }
+function promociona(id) { const p = J(id); if (G.idx[G.yo].length >= 35) return 'La plantilla está completa (35).'; G.juv = G.juv.filter(x => x !== id); contrato(p, 4); p.su = redondea(p.su * .6); p.can = 1; mueve(p, G.yo); p.m0 = p.me; p.mo = lim(p.mo + 15, 0, 100); recuerda(p, 'cant'); noticia('cant', `${p.n} sube al primer equipo.`); return ''; }
+function bajaFilial(id) { const p = J(id); if (edad(p) >= EDJUV || p.ced !== undefined) return `Solo pueden bajar a la cantera los menores de ${EDJUV} años.`; if (G.idx[G.yo].length <= 18) return 'La plantilla se queda muy corta.'; if (G.juv.length >= MAXJUV) return 'La cantera está llena.'; mueve(p, -2); p.tv = 0; p.li = 1; p.mi = p.mi === undefined ? p.me : p.mi; G.of = G.of.filter(o => o.id !== id); G.juv.push(id); animo(p, -8); recuerda(p, 'fil'); return ''; }
 function descartaJuv(id) { G.juv = G.juv.filter(x => x !== id); J(id).c = -1; J(id).fuera = 1; }
 
 /* ---------- fichajes ---------- */
@@ -701,7 +795,7 @@ function ofrece(id, din) { // oferta al club vendedor
 function exige(p) { // sueldo que pide el jugador para jugar en mi club
   const c = C(G.yo), dif = p.me - c.f0; let k = 1.08 + Math.max(0, dif - 1) * .06; if (p.c === G.yo) k = 1 + (75 - p.mo) * .004 + (rango(p) < 4 ? .12 : 0); return redondea(Math.max(p.c === G.yo ? p.su * (edad(p) > 32 ? .7 : .95) : 0, sueldoRef(p) * Math.max(.9, k)));
 }
-function interes(p) { const c = C(G.yo), niv = nivLiga(c.l); if (p.c === G.yo) return p.mo > 22 ? '' : `${p.n} no está a gusto y no quiere renovar.`; const tope = c.f0 + 6 + G.man.pres / 30 + (edad(p) > 32 ? 4 : 0) + (p.c < 0 ? 2 : 0) + (p.tv ? 1.5 : 0); return p.me > tope ? `${p.n} no quiere jugar en un equipo de ${niv === 1 ? 'tu nivel' : niv === 2 ? 'segunda categoría' : 'esta categoría'}.` : ''; }
+function interes(p) { const c = C(G.yo), niv = nivLiga(c.l); if (p.c === G.yo) return hubo(p, 'rota') && p.mo < 45 ? `${p.n} no se fía de ti: le prometiste minutos y no cumpliste.` : p.mo > 22 ? '' : `${p.n} no está a gusto y no quiere renovar.`; const tope = c.f0 + 6 + G.man.pres / 30 + (edad(p) > 32 ? 4 : 0) + (p.c < 0 ? 2 : 0) + (p.tv ? 1.5 : 0); return p.me > tope ? `${p.n} no quiere jugar en un equipo de ${niv === 1 ? 'tu nivel' : niv === 2 ? 'segunda categoría' : 'esta categoría'}.` : ''; }
 function contrata(id, su, anyos, modo) { // modo: 'fichar' | 'libre' | 'renovar' | 'pre'
   const p = J(id), c = C(G.yo), q = negocia(id), no = interes(p); if (no) return { ok: 0, x: no };
   if (q.nj > 3) return { ok: 0, x: `${p.n} ha roto las negociaciones.` };
@@ -713,7 +807,7 @@ function contrata(id, su, anyos, modo) { // modo: 'fichar' | 'libre' | 'renovar'
   if (modo === 'pre') { G.pre.push({ id, su, anyos }); delete G.neg[id]; noticia('fich', `${p.n} (${C(p.c).n}) llegará gratis la próxima temporada.`); return { ok: 1, x: 'Precontrato firmado: llegará al acabar la temporada.' }; }
   if (G.idx[G.yo].length >= 35) return { ok: 0, x: 'La plantilla está completa (35).' };
   if (modo === 'fichar') { if (!q.fee || c.caja < q.fee) return { ok: 0, x: 'No hay dinero en caja para pagar el traspaso.' }; gasto('fichajes', q.fee); C(p.c).pres += q.fee; noticia('fich', `Fichaje: ${p.n} llega del ${C(p.c).n} por ${eur(q.fee)}.`); } else noticia('fich', `${p.n} ficha como agente libre.`);
-  mueve(p, G.yo); p.su = su; p.ct = vence; p.cl = redondea(valor(p) * 2.6); p.tv = 0; p.mo = 80; delete G.neg[id]; G.seg = G.seg.filter(x => x !== id); c.soc = Math.round(c.soc * (1 + Math.max(0, p.me - c.f0) * .003)); return { ok: 1, x: `¡${p.n} ya es jugador del ${c.n}!` };
+  mueve(p, G.yo); p.su = su; p.ct = vence; p.cl = redondea(valor(p) * 2.6); p.tv = 0; p.mo = 80; recuerda(p, 'fich'); delete G.neg[id]; G.seg = G.seg.filter(x => x !== id); c.soc = Math.round(c.soc * (1 + Math.max(0, p.me - c.f0) * .003)); return { ok: 1, x: `¡${p.n} ya es jugador del ${c.n}!` };
 }
 function pideCesion(id) {
   const p = J(id), q = negocia(id); if (!mercado()) return 'El mercado está cerrado.'; if (G.idx[G.yo].length >= 35) return 'La plantilla está completa (35).';
@@ -799,7 +893,7 @@ function renuevaPlantillas() {
   G.jug.forEach(p => {
     if (!p || p.c === -3) return; if (p.fuera) { G.jug[p.id] = null; return; }
     if (p.ced !== undefined) { mueve(p, p.ced); delete p.ced; }
-    const mio = p.c === G.yo; p.g = p.as = p.pj = p.nt = p.am = 0; p.rj = 0; delete p.ta; if (p.sa) { const x = p.sa.L; delete p.sa; if (x) p.sa = { L: x }; } totalSan(p); p.m0 = p.me; p.fr = 0; delete p.dm; p.en = 100; p.les = Math.max(0, p.les - 6); if (!p.les) p.lesT = '';
+    const mio = p.c === G.yo; p.g = p.as = p.pj = p.nt = p.am = 0; p.rj = 0; delete p.ta; if (p.sa) { const x = p.sa.L; delete p.sa; if (x) p.sa = { L: x }; } totalSan(p); p.m0 = p.me; if (p.c !== -2) p.fr = 0; p.fo = 0; p.bq = 0; delete p.prom; delete p.dm; p.en = 100; p.les = Math.max(0, p.les - 6); if (!p.les) { p.lesT = ''; delete p.sp; delete p.pl; }
     if (p.c === -2) return; const e = edad(p);
     if (e >= 33 && rnd() < (e - 32) * .14 - (p.me > 78 ? .15 : 0) + (p.pos === 0 ? -.2 : 0) || e >= 41) { if (mio) noticia('fich', `${p.n} se retira del fútbol a los ${e} años.`); mueve(p, -1); G.jug[p.id] = null; G.seg = G.seg.filter(x => x !== p.id); G.pre = G.pre.filter(x => x.id !== p.id); return; }
     if (p.c === -1) { if (rnd() < .6) { G.jug[p.id] = null; G.seg = G.seg.filter(x => x !== p.id); } return; }
@@ -808,8 +902,8 @@ function renuevaPlantillas() {
   G.pre = [];
   G.anyo++; G.sem = -4; // edades de la nueva temporada para generar juveniles
   G.clubes.forEach(c => { const f = fuerzaClub(c.id); if (c.id !== G.yo) { for (let i = ri(1, 2); i > 0 && G.idx[c.id].length < 31; i--) { const p = joven(c.id, ri(17, 19), Math.round(f - ri(6, 14)), Math.round(f + ri(-7, 9) + (rnd() < .04 ? 8 : 0))); contrato(p, 4); mueve(p, c.id); } const s = plantilla(c.id).sort((a, b) => a.me - b.me); while (s.length > 30) mueve(s.shift(), -1); } completa(c.id, c.id === G.yo ? 16 : 20); });
-  G.juv = G.juv.filter(id => { if (edad(J(id)) < 19) return true; noticia('cant', `${J(id).n} cumple la edad juvenil y deja la cantera.`); J(id).c = -1; return false; });
-  for (let i = ri(3, 5); i > 0; i--) G.juv.push(juvenil().id);
+  G.juv = G.juv.filter(id => { if (edad(J(id)) < EDJUV) return true; noticia('cant', `${J(id).n} cumple la edad juvenil y deja la cantera.`); J(id).c = -1; return false; });
+  for (let i = ri(3, 5); i > 0 && G.juv.length < MAXJUV; i--) G.juv.push(juvenil().id);
   G.anyo--; 
 }
 function ofertasManager(forzoso) {
@@ -821,6 +915,6 @@ function ofertasIniciales(pais) { const n = Math.max(...G.ligas.filter(l => l.p 
 /* cambio de club: despido u oferta aceptada */
 function cambiaClub(id) { const v = C(G.yo); ['est', 'emp', 'merch', 'fin', 'ofc', 'tv', 'cam', 'val', 'ent'].forEach(k => delete v[k]); v.pres = finanzasIA(v); G.juv.forEach(x => { J(x).c = -1; J(x).fuera = 1; }); delete G.despido; G.ofM = []; const cp = C(id).p; plantilla(G.yo).forEach(p => p.tv = 0); asume(id); if (G.sem >= 0 && (!G.comp.CO || !L('CO').eq.includes(id)) && G.sem < 1) nuevaCopa(cp); }
 
-const API = { DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; g.jug.forEach(p => { if (p && p.san && !p.sa) p.sa = { L: p.san }; if (p && p.am && !p.ta) p.ta = { L: p.am }; }); }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, alinea, recoloca, dorsal, sancion, apercibido, norma, ambito, semanas, LESIONES, castigo, lineas, cohesion, cambiosOnce, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
+const API = { DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; g.jug.forEach(p => { if (p && p.san && !p.sa) p.sa = { L: p.san }; if (p && p.am && !p.ta) p.ta = { L: p.am }; }); }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, factorBase, caracter, recuerdos, piensa, charla, hablado, listo, corte, bajaFilial, PLANES, MAXJUV, EDJUV, APRENDE, alinea, recoloca, dorsal, sancion, apercibido, norma, ambito, semanas, LESIONES, castigo, lineas, cohesion, cambiosOnce, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
 if (typeof module !== 'undefined') module.exports = API; else root.Core = API;
 })(typeof window !== 'undefined' ? window : globalThis);
