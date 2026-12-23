@@ -175,7 +175,7 @@ nav{background:linear-gradient(#1b2f7c,#050a22);border-top:2px solid #6f8fe0}nav
 .tira{display:grid;grid-template-columns:repeat(4,1fr);background:#050508;border:1px solid #5f6fae;margin-bottom:6px;text-align:center;padding:4px 0}.tira small{display:block;font:400 7.5px/1.4 Mich,sans-serif;text-transform:uppercase;color:#a9b8dc}.tira b{font-size:17px;color:#ffe14a}.tira .ve,.tira .ro{font-size:12px;margin-left:2px}
 .b.s{min-height:38px;min-width:38px}.tabs button{min-height:40px}#modal h2 button{min-width:46px;min-height:40px;margin:-6px -9px -6px 0}
 .hd98 .ti b.lg{font-size:8.5px;letter-spacing:-.2px}.hd98 .ti button{width:40px;height:26px;bottom:-26px;font-size:16px;line-height:22px;z-index:3}
-.res{column-gap:7px}.nar~* .b,.fila>.b{white-space:nowrap}
+.res{column-gap:7px}
 .p>h3 .pq{font-size:9px;white-space:nowrap}.nx.rec small,.rec small{color:#5a6784}
 @media (max-height:640px) and (max-width:559px){.pie98 button{flex-direction:column}}
 @media (max-height:480px) and (orientation:landscape){
