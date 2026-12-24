@@ -192,7 +192,7 @@ function asume(club) { // el usuario toma el mando de un club
   const c = C(club); G.yo = club; G.of = []; G.neg = {}; G.pre = [];
   const fi = fichas(club), v4 = Math.floor(c.a / 4 / 100) * 100;
   c.caja = redondea(fi * .5 + tvBase(c) * .15 + 3e5);
-  c.deuda = 0;
+  c.cj0 = c.caja; c.deuda = 0;
   c.est = { gr: [c.a - 3 * v4, v4, v4, v4], serv: { cesped: 2, parking: 1, bares: 1, tienda: 1, marcador: 1, luz: 2, palcos: c.f0 > 76 ? 2 : 0, ciudad: c.f0 > 78 ? 3 : c.f0 > 70 ? 2 : 1 }, obras: [] };
   c.soc = Math.round(c.a * lim(.8 + (c.f0 - (G.fl[c.l] || c.f0)) * .025, .6, 1.2));
   c.entrada = precioRef(c); c.cuota = Math.round(c.entrada * 9); c.abon = 0;
@@ -752,6 +752,8 @@ const FEMC = /^(Real Sociedad|Juve|Roma$|Lazio|Atalanta|Fiorentina|Sampdoria|Sal
 const el = c => /^Las /.test(c.n) ? c.n : (FEMC.test(c.n) ? 'la ' : 'el ') + c.n, El = c => { const x = el(c); return x[0].toUpperCase() + x.slice(1); }, del = c => { const x = el(c); return x.startsWith('el ') ? 'd' + x : 'de ' + x; }, al = c => { const x = el(c); return x.startsWith('el ') ? 'a' + x.slice(1) : 'a ' + x; };
 const noticia = (t, x) => { G.not.unshift({ s: G.sem, d: G.slot, a: G.anyo, t, x }); if (G.not.length > 120) G.not.length = 120; };
 function ingreso(k, v) { const c = C(G.yo); v = Math.round(v); c.caja += v; c.fin.ing[k] = (c.fin.ing[k] || 0) + v; }
+/* En junio la directiva se queda la mitad del beneficio que no hayas invertido, sin bajar de un año de sueldos en caja */
+function reserva() { const c = C(G.yo), r = c.cj0 === undefined ? 0 : Math.min((c.caja - c.cj0) * .5, c.caja - fichas(G.yo)); return r > 3e5 ? redondea(r) : 0; }
 function gasto(k, v) { const c = C(G.yo); v = Math.round(v); c.caja -= v; c.fin.gas[k] = (c.fin.gas[k] || 0) + v; }
 
 function semanal() {
@@ -911,6 +913,7 @@ function iguala(id, si) { const p = J(id), q = negocia(id), v = q.riv; if (!v) r
 function seLoLleva(p, v) { const c = C(v.c), de = C(p.c); c.pres -= v.f; de.pres += v.f; delete G.neg[p.id]; mueve(p, c.id); contrato(p, 4); p.tv = 0; noticia('fich', `${p.n} deja ${el(de)} y ficha por ${el(c)}, que pagó ${eur(v.f)}.`); }
 function ofreceD(id, din, caja) {
   const p = J(id), c = C(G.yo), q = negocia(id);
+  if (!(p.c >= 0) || p.c === G.yo) return { ok: 0, x: p.c === G.yo ? 'Ya es tuyo.' : 'Está libre: negocia directamente con él.' };
   if (!mercado()) return { ok: 0, x: 'El mercado está cerrado.' }; if (p.ced !== undefined) return { ok: 0, x: 'Está cedido: no se puede negociar.' };
   if (G.idx[G.yo].length >= 35) return { ok: 0, x: 'Tu plantilla ya tiene 35 jugadores.' };
   if (caja > c.caja) return { ok: 0, x: 'No tienes ese dinero en caja.' };
@@ -1019,6 +1022,7 @@ function consejos() {
   const r = l.filter(p => p.ct === G.anyo + 1 && p.ced === undefined && rango(p) < 15 && !interes(p)).sort((a, b) => b.me - a.me)[0]; if (r && G.sem > 2) di('tecnico', 'ren' + r.id, `${r.n} acaba contrato en junio y ya preguntan por él. Hay que renovarlo.`, 'Renovar', null, 'nego:renovar:' + r.id);
   const h = l.filter(p => p.mo < 32 && !p.vi && !hablado(p)).sort((a, b) => a.mo - b.mo)[0]; if (h) di('psico', 'mo' + h.id, `${h.n} está hundido. Habla con él antes de que vaya a más.`, 'Hablar', null, 'ficha:' + h.id);
   const j = G.juv.map(J).filter(p => listo(p) === 2 && !p.les).sort((a, b) => b.me - a.me)[0]; if (j && G.idx[G.yo].length < 35) di('juven', 'ju' + j.id, `${j.n} (${j.me}) ya tiene nivel para tu primer equipo.`, 'Subirlo', () => promociona(j.id) || `${j.n} sube al primer equipo.`);
+  const im = reserva(); if (im > fichas(G.yo) * .3 && (mercado() || G.sem > 36)) di('comercial', 'inv', `Nos sobra dinero y en junio la directiva se quedará ${eur(im)}. Mejor fichar, renovar a los buenos o mejorar el estadio.`, 'Ver la caja', null, 'tab98:club:caja');
   if (MERCH.some(x => !c.merch[x.id].auto && c.merch[x.id].st < (c.merch[x.id].ven || 0) * 2)) di('comercial', 'gen', 'Nos quedamos sin género en la tienda. ¿Lo repongo yo a partir de ahora?', 'Hazlo tú', () => { MERCH.forEach(x => { c.merch[x.id].auto = 1; }); return 'La tienda se repone sola.'; });
   return o;
 }
@@ -1100,6 +1104,7 @@ function cierraTemporada() {
   const g = Object.entries(L(mi.l).gol).sort((a, b) => b[1] - a[1])[0]; res.pich = g ? `${J(+g[0]).n} (${g[1]})` : '';
   if (res.pos === 1) { G.pal.push({ t: res.t, n: L(mi.l).n, c: G.yo }); ingreso('premios', tvBase(mi) * .15); }
   const n = ord[mi.l].length; ingreso('premios', tvBase(mi) * .12 * (n - res.pos) / n);
+  res.im = reserva(); if (res.im) gasto('directiva', res.im); mi.cj0 = mi.caja;
   // ascensos y descensos
   const cambio = []; const gan = id => L(id).gan || [];
   const suben = { ES2: G.fase.ES2.concat(gan('PES2')), EN2: G.fase.EN2.concat(gan('PEN2')) };
@@ -1158,6 +1163,6 @@ function cambiaClub(id) { const v = C(G.yo); if (v.tac.f === 'Propia') v.tac = t
 const A = creaAlma({ G: () => G, J, C, rnd, pick, lim, redondea, edad, animo, recuerda, noticia, plantilla, caracter, disponible, sueldoRef, rango, POS, LINEA, el, del, al, gasto, v: k => R.v(k) });
 const R = creaRetos({ G: () => G, J, C, L, rnd, pick, lim, ri, edad, animo, recuerda, noticia, plantilla, ingreso, redondea, eur, LINEA, A, el, disponible, rango, puesto, fichas });
 const V = creaVida({ A, idea: () => idea(), G: () => G, J, C, L, DATA, POS, LINEA, rnd, pick, lim, ri, redondea, eur, edad, animo, recuerda, noticia, plantilla, caracter, disponible, sueldoRef, rango, nivLiga, PLAZAS, gasto, ingreso, sube, FOCOS, fechaDe });
-const API = { V, A, R, tasa, ZONAS, puestoDe, mueveSitio, nomDib, DIF, dif, carteles, juegaTorneo, plazas, enTrabajo, especial, mejoras, analiza, rangoLineas, espera, perfil, plan, estrella, alineaSuave, PAPEL, primaFic, valeInc, iguala, rico, PRIMAS, efPrima, costePrima, CLAUS, rebaja, costeExtras, pideSu, costeCesion, encarga, consejos, sigueConsejo, capitan, finiquito, el, El, del, al, DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; g.jug.forEach(p => { if (p && p.san && !p.sa) p.sa = { L: p.san }; if (p && p.am && !p.ta) p.ta = { L: p.am }; }); if (!G.pv) { G.pv = 1; g.jug.forEach(p => { if (p && p.cl && p.cl < valor(p) * 1.2) p.cl = redondea(valor(p) * 1.5); }); } if (G.yo >= 0) V.arranca(); }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, factorBase, caracter, recuerdos, piensa, charla, hablado, listo, corte, bajaFilial, PLANES, MAXJUV, EDJUV, APRENDE, alinea, recoloca, dorsal, sancion, apercibido, norma, ambito, semanas, LESIONES, castigo, lineas, cohesion, cambiosOnce, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
+const API = { V, A, R, tasa, ZONAS, puestoDe, mueveSitio, nomDib, DIF, dif, carteles, juegaTorneo, plazas, enTrabajo, especial, mejoras, analiza, rangoLineas, espera, perfil, plan, estrella, alineaSuave, PAPEL, primaFic, valeInc, iguala, rico, PRIMAS, efPrima, costePrima, CLAUS, rebaja, costeExtras, pideSu, costeCesion, encarga, consejos, sigueConsejo, reserva, capitan, finiquito, el, El, del, al, DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; g.jug.forEach(p => { if (p && p.san && !p.sa) p.sa = { L: p.san }; if (p && p.am && !p.ta) p.ta = { L: p.am }; }); if (!G.pv) { G.pv = 1; g.jug.forEach(p => { if (p && p.cl && p.cl < valor(p) * 1.2) p.cl = redondea(valor(p) * 1.5); }); } if (G.yo >= 0) V.arranca(); }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, factorBase, caracter, recuerdos, piensa, charla, hablado, listo, corte, bajaFilial, PLANES, MAXJUV, EDJUV, APRENDE, alinea, recoloca, dorsal, sancion, apercibido, norma, ambito, semanas, LESIONES, castigo, lineas, cohesion, cambiosOnce, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
 if (typeof module !== 'undefined') module.exports = API; else root.Core = API;
 })(typeof window !== 'undefined' ? window : globalThis);
