@@ -154,6 +154,8 @@ const S = {
   mal() { voz('sawtooth', 180, ac.currentTime, .25, .2, { sal: efx, a: 110 }); },
   pito(n) { for (let i = 0; i < (n || 1); i++) { const t = ac.currentTime + i * .38, l = i === (n || 1) - 1 && n > 1 ? .7 : .28; for (let k = 0; k < l / .03; k++) voz('square', k % 2 ? 2350 : 2150, t + k * .03, .035, .1, { sal: efx, corte: 6000 }); } },
   gol(mio) { const t = ac.currentTime, g = ac.createGain(), s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = ruido; s.loop = true; f.type = 'bandpass'; f.frequency.value = 850; f.Q.value = .5; g.gain.setValueAtTime(.02, t); g.gain.linearRampToValueAtTime(mio ? 1 : .4, t + .25); g.gain.exponentialRampToValueAtTime(.001, t + 3.6); s.connect(f); f.connect(g); g.connect(efx); s.start(t); s.stop(t + 3.7); if (mio) ['C5', 'E5', 'G5', 'C6', 'G5', 'C6'].forEach((n, i) => voz('square', hz(n), t + .15 + i * .12, i === 5 ? .6 : .13, .16, { sal: efx, corte: 3500 })); },
+  silba() { for (let i = 0; i < 9; i++) { const t = ac.currentTime + Math.random() * .9, f = 1900 + Math.random() * 1300; voz('sine', f, t, .35 + Math.random() * .4, .05, { sal: efx, a: f * (.85 + Math.random() * .4) }); } golpe(ac.currentTime, 1.5, .22, 'bandpass', 380, efx); },
+  ova() { for (let i = 0; i < 46; i++) golpe(ac.currentTime + Math.random() * 1.7, .045, .16, 'bandpass', 1100 + Math.random() * 1300, efx); },
   uy() { const t = ac.currentTime; golpe(t, 1.1, .4, 'bandpass', 600, efx); }
 };
 const suena = (k, a) => { if (op.son && abre()) S[k](a); };
