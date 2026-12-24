@@ -17,6 +17,19 @@ ORI = {'Francia': ({'local': 34, 'africa': 49, 'arabe': 17}, {'norte': 33, 'sur'
 FIN = {'africa': {'africa': 84, 'mixto': 16}, 'arabe': {'arabe': 88, 'sur': 12}, 'balcan': {'este': 62, 'sur': 38}, 'hispano': {'andes': 62, 'sur': 38}}
 CLASE = {'arabe': 'arabe', 'africa': 'africa', 'andes': 'hispano', 'plata': 'hispano'}; LUSO = {'Cabo Verde', 'Angola', 'Mozambique', 'Guinea-Bisáu', 'Guinea Ecuatorial', 'Sudáfrica'}; BALC = {'Serbia', 'Croacia', 'Bosnia', 'Montenegro', 'Albania', 'Kosovo', 'Macedonia del Norte', 'Turquía'}
 
+# ajustes a mano para los más conocidos sin foto: letra de la lámina de donde sale su cara inventada (orden de RES más abajo)
+AJ = {'Francia': {'g': 'Dayot Upamecano|Mohamed Simakan|Arnaud Kalimuendo|Mathys Tel|Randal Kolo Muani|Chrislain Matsima|Ismaëlo Ganiou|Thierno Barry|Jean-Mattéo Bahoya|Kévin Danois|Jonathan Ikoné|Jean Baptiste Gorby|Adama Camara', 'h': 'Ousmane Dembélé|Hugo Ekitiké|Corentin Tolisso|Armand Laurienté|Wilson Odobert|Jérémy Jacquet|Alexandre Lacazette', 'd': 'Maghnes Akliouche', 'a': 'Estéban Lepaul|Enzo Le Fée|Lucas Chevalier|Clément Lenglet|Tristan Crama', 'b': 'Lucas Da Cunha'},
+      'Brasil': {'h': 'Gabriel|Murillo|Antony|Estêvão|Savinho|Natan|João Gomes|André|Marcos Leonardo|Diego Carlos|Igor Julio', 'b': 'Bento|Yan Couto|Gabriel Strefezza|Alex Telles'}, 'Italia': {'g': 'Moise Kean|Michael Kayode|Michael Folorunsho|Honest Ahanor'},
+      'Portugal': {'h': 'Nuno Mendes|Matheus Nunes|Otávio|Thierry Correia|Youssef Chermiti|Tiago Santos', 'g': 'Gelson Martins|Nélson Semedo|Geovany Quenda|Carlos Forbs|Roger Fernandes|Mateus Mané', 'b': 'Rodrigo Mora|João Mário|Leonardo Lelo|Luís Esteves|Pedro Rebocho|Zé Pedro|Ricardo Mangas|Dinis Pinto'},
+      'Países Bajos': {'h': 'Jurriën Timber|Quinten Timber|Donyell Malen|Danilho Doekhi|Ryan Flamingo|Milan van Ewijk|Gjivai Zechiël|Philippe Sandler', 'a': 'Matthijs de Ligt|Joël Veltman', 'g': 'Jorrel Hato|Brian Brobbey|Jordan Teze|Lutsharel Geertruida|Crysencio Summerville|Antoni Milambo|Ezechiel Banzuzi', 'd': 'Sami Ouaissa'},
+      'España': {'h': 'Cristhian Mosquera', 'g': 'Ansu Fati|Álvaro Djaló', 'a': 'Dubasin', 'b': 'Catena'},
+      'Alemania': {'h': 'Serge Gnabry|Kevin Schade|Julian Chabot|Lukas Nmecha|Felix Uduokhai|Linton Maina|Derry Scherhant', 'a': 'Tom Bischof|Patrick Mainka|Timo Werner', 'g': 'Danny da Costa|Nnamdi Collins|Bright Arrey-Mbi|Noel Futkeu|Ilyas Ansah', 'd': 'Soufiane El-Faouzi|Saïd El Mala'},
+      'Inglaterra': {'a': 'Benjamin White|Ross Barkley|Keane Lewis-Potter|Lewis Dunk|Tyler Dibling|Charlie Hughes|Josh Brownhill|Harrison Armstrong|Lloyd Jones|Ben Sheaf|Dan Neil|Ross Sykes|Todd Cantwell', 'h': 'Tino Livramento|Tyrick Mitchell|Joe Gomez|Ruben Loftus-Cheek|Myles Lewis-Skelly|Jamie Gittens|Ryan Sessegnon|Jobe Bellingham|Ainsley Maitland-Niles|Jaidon Anthony|James Justin|Kyle Walker|Reiss Nelson|Ethan Nwaneri|Ayden Heaven|Alex Oxlade-Chamberlain|Dujon Sterling|Caleb Taylor', 'g': 'Fikayo Tomori|Callum Hudson-Odoi|Tammy Abraham|Tosin Adarabioyo|Jaden Philogene|Joe Willock|Keinan Davis|Eddie Nketiah|Brooke Norton-Cuffy|Bashir Humphreys'},
+      'Uruguay': {'h': 'Ronald Araujo|Maximiliano Araújo', 'b': 'Facundo Bernal|Franco Israel'}, 'Bélgica': {'a': 'Bryan Heynen|Senne Lynen|Matte Smets|Olivier Deman|Benito Raman', 'g': 'Roméo Lavia|Mandela Keita|Lucas Noubi|Christian Kabasele'},
+      'Suiza': {'g': 'Denis Zakaria|Aurèle Amenda|Jordan Lotomba|Dereck Kutesa', 'h': 'Johan Manzambi|Edimilson Fernandes'}, 'Estados Unidos': {'b': 'Johnny Cardoso', 'e': 'Alejandro Zendejas', 'g': 'Yunus Musah', 'a': 'Rokas Pukštas|Djordje Mihailovic', 'h': 'Gianluca Busio'},
+      'Irlanda': {'a': 'Caoimhín Kelleher', 'h': 'Andrew Omobamidele'}, 'Dinamarca': {'g': 'Patrick Dorgu|William Osula', 'h': 'Alexander Bah', 'd': 'Adam Daghim'}, 'Gales': {'h': 'Sorba Thomas'}, 'Suecia': {'d': 'Yasin Ayari', 'g': 'Isak Hien|Jens-Lys Cajuste', 'h': 'Niclas Eliasson'},
+      'Colombia': {'g': 'Jhon Durán|Jhon Lucumí|Yerson Mosquera|Álvaro Angulo|Hugo Rodallega|Edwuin Cetré|Nelson Deossa|Álvaro Montero|Jaminton Campaz|Juan Ferney Otero', 'h': 'Santiago Arias|Sebastián Villa'}, 'Ecuador': {'h': 'Pervis Estupiñán', 'g': 'Enner Valencia', 'b': 'Hernán Galíndez', 'e': 'Gonzalo Valle'},
+      'Austria': {'a': 'Patrick Wimmer'}, 'Noruega': {'h': 'Joshua King'}, 'Canadá': {'g': 'Promise David', 'b': 'Jonathan Osorio'}, 'Finlandia': {'a': 'Naatan Skyttä|Kaan Kairinen'}, 'Luxemburgo': {'a': 'Anthony Moris'}, 'México': {'b': 'Germán Berterame'}}
 def saca(d, r):
     x = r * sum(d.values())
     for k, v in d.items():
@@ -60,6 +73,13 @@ def tipos():
         r = random.Random(i * 97 + 5)
         if p in ORI: k = saca(post[i], r.random()); T[i] = saca(ORI[p][1] if k == 'local' else FIN[k], r.random())
         else: T[i] = saca(PAIS.get(p) or MEZ[ZONA.get(p, 'norte')], r.random())
+    COD = dict(zip('abcdefgh', ['norte', 'sur', 'este', 'arabe', 'andes', 'oriente', 'africa', 'mixto'])); me = [d[6] for l in D['jug'] for d in l]; nom = collections.defaultdict(list)
+    for i, c, n, p, _ in L: nom[n, p].append(i)
+    for p, q in AJ.items():
+        for k, l in q.items():
+            for n in l.split('|'):
+                if (n, p) in nom: T[max(nom[n, p], key=lambda i: me[i])] = COD[k]
+                else: print('ajuste sin jugador:', n, p, file=sys.stderr)
     return L, T, post
 RES = {'sur': 460, 'este': 220, 'africa': 300, 'norte': 200, 'mixto': 220, 'andes': 190, 'arabe': 130, 'oriente': 60} # caras de reserva para los jugadores que salgan de la cantera
 if __name__ == '__main__':
@@ -79,10 +99,9 @@ if __name__ == '__main__':
     dest = R / 'rostros'; shutil.rmtree(dest, ignore_errors=True); dest.mkdir(); asig = {}; esp = {}; reserva = {}
     for t, l in por.items():
         l.sort(key=lambda x: x['i']); ju = sorted((x for x in sin if T[x[0]] == t), key=lambda x: -x[4]); nr = min(RES[t], max(12, len(l) // 6)); l.sort(key=lambda x: (x['ed'] + (1.5 if x['b'] > .3 else 0)))
-        reserva[t] = l[:len(l) - len(ju)][:nr] if len(l) > len(ju) + 12 else l[:nr]; uso = [x for x in l if x not in reserva[t]] if len(l) >= len(ju) + nr else l
-        for k, x in enumerate(ju): # mismo orden de edad; si faltan caras, se repiten reflejadas y en clubes distintos
-            if len(uso) >= len(ju): asig[x[0]] = uso[k * len(uso) // len(ju)]
-            else: q = k * len(uso) / len(ju); asig[x[0]] = uso[int(q)]
+        nr = min(nr, max(12, len(l) - len(ju))); paso = len(l) / nr; ap = {l[int(k * paso * .6)]['i'] for k in range(nr)}; reserva[t] = [x for x in l if x['i'] in ap]; uso = [x for x in l if x['i'] not in ap]; n = collections.Counter(); lig = collections.Counter()
+        for k, x in enumerate(ju): # parecido orden de edad; si faltan caras, repite las menos usadas y nunca en la misma liga si puede
+            m = k * len(uso) // len(ju); li = D['clubes'][x[1]][1]; q = min(range(max(0, m - 60), min(len(uso), m + 61)), key=lambda z: (lig[uso[z]['i'], li], n[z], abs(z - m))); n[q] += 1; lig[uso[q]['i'], li] += 1; asig[x[0]] = uso[q]
     usadas = collections.Counter(); W = 8; peso = 0; rep = 0
     def lamina(l, f):
         global peso
@@ -98,7 +117,7 @@ if __name__ == '__main__':
         lamina(o, f'{c}.webp')
     for t, l in reserva.items():
         for k in range(0, len(l), 32): lamina([(x, 0) for x in l[k:k + 32]], f'r_{COD[t]}_{k // 32}.webp')
-    mez = {n: PAIS.get(n) or MEZ[ZONA[n]] for n in D['nac'] if n in ZONA}; mez.update({n: collections.Counter() for n in ORI})
+    mez = {n: PAIS.get(n) or MEZ[ZONA[n]] for n in D['nac'] if n in ZONA and n not in ORI}
     for n, (pr, lo) in ORI.items():
         s = sum(pr.values()); m = collections.Counter()
         for k, v in pr.items():
@@ -106,4 +125,4 @@ if __name__ == '__main__':
             for q, w in d.items(): m[q] += v / s * w / sd * 100
         mez[n] = {q: round(w) for q, w in m.items() if round(w)}
     js = f"/* Generado por tools/rostros.py: caras inventadas con IA para quien no tiene foto. No representan a los futbolistas reales. r: cuántas hay de reserva por aspecto; m: aspectos por país */\nvar ROSTROS={json.dumps({'r': {COD[t]: len(l) for t, l in reserva.items()}, 'm': {n: {COD[q]: w for q, w in m.items()} for n, m in mez.items()}}, ensure_ascii=False, separators=(',', ':'))};\nif (typeof module !== 'undefined') module.exports = ROSTROS;\n"
-    (R / 'js' / 'rostros.js').write_text(js, 'utf8'); print(len(sin), 'jugadores,', len(caras), 'caras,', rep, 'repetidas (reflejadas),', sum(map(len, reserva.values())), 'de reserva,', round(peso / 1e6, 1), 'MB')
+    (R / 'js' / 'rostros.js').write_text(js, 'utf8'); print(len(sin), 'jugadores,', len(caras), 'caras,', rep, 'repetidas (una de cada dos, reflejada),', sum(map(len, reserva.values())), 'de reserva,', round(peso / 1e6, 1), 'MB')
