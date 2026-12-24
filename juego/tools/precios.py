@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Genera www/js/precios.js: valor de mercado (Transfermarkt) de cada jugador real, en el orden de data.js.
 
-Uso: python3 tools/precios.py --perfiles <player_profiles.csv> --antiguos <player_latest_market_value.csv> --recientes <test_predictions.csv.gz>
+Uso: python3 tools/precios.py --vivos <vivos.json de valores_tm.py> --perfiles <perfiles_tm.csv>,<player_profiles.csv> --antiguos <player_latest_market_value.csv> --recientes <test_predictions.csv.gz>
 
 Fuentes, de más a menos fiables:
   1. ESTRELLAS: cifras publicadas en la actualización de diciembre de 2026.
-  2. recientes: valores de mayo-junio de 2026 (github.com/ah13Git/soccer-market-value).
+  2. vivos: noviembre de 2026 en las cinco grandes ligas y junio de 2026 en el resto (tools/valores_tm.py).
+     recientes: valores de mayo-junio de 2026 (github.com/ah13Git/soccer-market-value).
   3. antiguos: último valor hasta septiembre de 2025 (github.com/salimt/football-datasets), puesto al día con la edad y el nivel actual.
   4. Sin dato: regresión con la media, la edad, el puesto y la liga, ajustada con los grupos 1 y 2.
 """
-import argparse, collections, csv, gzip, json, math, os, re, subprocess, sys, unicodedata
+import argparse, collections, csv, difflib, gzip, json, math, os, re, subprocess, sys, unicodedata
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 csv.field_size_limit(10**9)
 # millones de euros, actualización de diciembre de 2026: (nombre en el juego, año de nacimiento)
@@ -29,6 +30,13 @@ def parecido(a, b):
     A, B = set(a), set(b); c = A & B
     return len(c) * 2 + sum(1 for x in A - c for y in B - c if len(x) > 2 and len(y) > 2 and (x.startswith(y[:4]) or y.startswith(x[:4])))
 
+def igual(x, y): return x == y or {x, y} == {'jr', 'junior'} or len(x) > 3 and len(y) > 3 and difflib.SequenceMatcher(None, x, y).ratio() > .66
+def solo_nombre(t, r):
+    """¿Nacieron el mismo día y como mucho comparten el nombre de pila? Entonces son dos personas"""
+    n = r[1]; o = n + [y for y in r[3] if y not in n]
+    if len(t) < 2 or len(n) < 2 or difflib.SequenceMatcher(None, ''.join(t), ''.join(n)).ratio() > .8: return False
+    return not any(igual(x, y) for a, x in enumerate(t) for b, y in enumerate(o) if a or b and y != n[0])
+
 def jugadores():
     js = "const K=require('%s/www/js/core.js'),o=[];K.DATA.jug.forEach((l,c)=>l.forEach(d=>o.push([d[0],d[2],d[3],d[6],K.DATA.clubes[c][1]])));process.stdout.write(JSON.stringify(o))" % RAIZ
     return json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
@@ -36,16 +44,24 @@ def jugadores():
 def casa(js, f):
     """índice del juego → identificador de Transfermarkt, por fecha de nacimiento y nombre"""
     dia, nom = collections.defaultdict(list), collections.defaultdict(list)
-    for x in csv.DictReader(open(f)):
-        n = letras(x['player_name']); r = (x['player_id'], n, x['date_of_birth'].replace('-', '')[:8], letras(x['name_in_home_country'] or ''))
+    vistos, fichas = set(), {}
+    for x in (x for g in f.split(',') for x in csv.DictReader(open(g))):
+        if x['player_id'] in vistos: continue
+        vistos.add(x['player_id']); n = letras(x['player_name']); r = (x['player_id'], n, x['date_of_birth'].replace('-', '')[:8], letras(x['name_in_home_country'] or ''))
+        fichas[r[0]] = r
         if r[2]: dia[r[2]].append(r)
         nom[' '.join(n)].append(r)
     m = {}
     for i, (n, d, *_) in enumerate(js):
         t = letras(n); g = lambda r: max(parecido(t, r[1]), parecido(t, r[3])); b = max(dia.get(str(d), []), key=g, default=None)
-        if b and g(b) >= 1: m[i] = b[0]; continue
+        if b and g(b) >= 1 and not solo_nombre(t, b): m[i] = b[0]; continue
         q = nom.get(' '.join(t), [])
         if len(q) == 1 and (not q[0][2] or abs(int(q[0][2][:4]) - d // 10000) <= 1): m[i] = q[0][0]
+    # dos jugadores con la misma ficha: vale el que más se parece, y el filial repetido con el nombre más corto o más largo
+    for k in [k for k, c in collections.Counter(m.values()).items() if c > 1]:
+        l = [i for i, q in m.items() if q == k]; r = fichas[k]; l.sort(key=lambda i: -max(parecido(letras(js[i][0]), r[1]), parecido(letras(js[i][0]), r[3]))); a = set(letras(js[l[0]][0]))
+        for i in l[1:]:
+            if not (set(letras(js[i][0])) <= a or a <= set(letras(js[i][0]))): del m[i]
     return m
 
 def minimos(X, y, lam=1e-2):

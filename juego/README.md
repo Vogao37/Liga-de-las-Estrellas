@@ -44,13 +44,18 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 
 Terceros: three.js y las banderas de flag-icons (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
 
+## Novedades de la versión 5.1
+
+- **Precios al día:** valores de noviembre de 2026 en las cinco grandes ligas y de junio de 2026 en el resto; ya no hereda el precio de otro quien solo comparte con él la fecha de nacimiento y el nombre de pila.
+- **Sin repetidos:** 14 jugadores salían en dos plantillas a la vez, casi todos en el primer equipo y en el filial (`dobles` en `core.js`). Se nota al empezar una partida nueva.
+
 ## Novedades de la versión 5.0
 
 - **Jugadores con alma** (`www/js/alma.js`): cada uno tiene dos rasgos, confianza, relación con la grada y con la prensa, y siete motivos que explican cómo está («Cómo se siente» en su ficha). Le afectan los minutos, quedarse fuera de la lista, los pitos y ovaciones, los titulares, las promesas, los compañeros y el contrato, y eso cambia su nota, su forma y lo que decide (renovar, pedir irse, dejar correr el contrato). Son reglas del motor, no un modelo de lenguaje, y los rasgos y titulares son inventados.
 - **Prensa y rueda de prensa:** crónica con nota y titular tras cada partido, y preguntas con tres respuestas que mueven al vestuario, a la grada y al señalado.
 - **Desde la banda:** gritos en la pausa; penaltis a favor y en contra, y tandas, tocando el lado de la portería. Si repites lado, los porteros lo aprenden.
 - **Carrera del mánager** (`www/js/retos.js`, pantallas en `carrera.js`): nivel y ventajas, tres misiones a la vez, 35 logros, récords, once de la jornada, jugador del mes, Balón de Oro y álbum de 204 cromos con sobres. No hay compras.
-- **Precios de Transfermarkt** (`tools/precios.py` genera `precios.js`): valores de los repositorios públicos `ah13Git/soccer-market-value` y `salimt/football-datasets`, y los de diciembre de 2026 publicados en prensa para las estrellas. Donde no hay dato, se estima por media, edad y liga. Los clubes piden cerca de ese precio, y en junio la directiva se queda la mitad del beneficio que no inviertas.
+- **Precios de Transfermarkt** (`tools/valores_tm.py` baja los datos y `tools/precios.py` genera `precios.js`): valores del 19-11-2026 en las cinco grandes ligas ([minmaxxxer en Hugging Face](https://huggingface.co/datasets/minmaxxxer/transfermarkt-player-market-values-2026-11), CC BY 4.0), de junio de 2026 en el resto (`dcaribou/transfermarkt-datasets`) y de diciembre de 2026, publicados en prensa, para algunas estrellas. Donde no hay dato reciente se pone al día el de 2025 (`salimt/football-datasets`) o se estima por media, edad y liga. Los clubes piden cerca de ese precio, y en junio la directiva se queda la mitad del beneficio que no inviertas.
 - **Caras** para quien no tiene foto (`tools/rostros.py` monta `www/rostros/`): hechas con IA (StyleGAN2 de NVIDIA, pesos de uso no comercial). Son personas que no existen, no retratos. El aspecto se elige por país y nombre y puede no coincidir con el real; en la ficha se cambia por otra o por una foto propia. Los dibujos de `caras.js` quedan de repuesto.
 
 Pruebas: `node tests/v5.js [motor|ui|pen]` y `node tests/mono.js [semilla] [segundos] [club[@liga]]`, que toca botones al azar buscando fallos.
