@@ -892,7 +892,8 @@ const rango = p => p.c < 0 ? 99 : plantilla(p.c).filter(x => x.me > p.me).length
 /* Cuando sobra el dinero, clubes y jugadores lo saben y piden más */
 const rico = () => { const c = C(G.yo); return (1 + .12 * lim(c.caja / Math.max(1, fichas(G.yo)) - .6, 0, 2.5)) * dif()[3]; };
 function precioPedido(p) { // lo que pide su club
-  const r = rango(p), anyos = p.ct - G.anyo; let k = r < 3 ? 1.75 : r < 8 ? 1.4 : r < 14 ? 1.12 : .92; if (p.tv === 1) k = Math.min(k, 1) * .85;
+  const r = rango(p), anyos = p.ct - G.anyo; let k = r < 3 ? 1.38 : r < 8 ? 1.2 : r < 14 ? 1.05 : .92; // cerca de su precio de mercado; a la estrella no la sueltan sin un extra
+  if (p.tv === 1) k = Math.min(k, 1) * .85;
   if (anyos <= 1) k *= .72; k *= (1.05 - C(G.yo).emp.tecnico.niv * .025) * (1 - R.v('nego') * .03);
   return redondea(Math.min(p.cl, valor(p) * k * rico() * (.94 + (p.id * 37 % 100) / 800)));
 }
