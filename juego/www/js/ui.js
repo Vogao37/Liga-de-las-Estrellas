@@ -28,7 +28,7 @@ const ROS = {}; let nReales = 0; if (window.ROSTROS) K.DATA.jug.forEach((l, c) =
 window.__foto = (...a) => foto(...a); // para las pruebas
 function rostro(p) {
   if (!window.ROSTROS) return null; if (ROS[p.id] && !p.inv && !p.cv) return ROS[p.id]; const m = Object.entries(ROSTROS.m[K.DATA.nac[p.nac]] || { b: 1 }).filter(x => ROSTROS.r[x[0]]); if (!m.length) return null;
-  let h = Math.imul(p.id + 77, 2654435761) >>> 0, q = h % 9973 / 9973 * m.reduce((s, x) => s + x[1], 0); const a = (m.find(x => (q -= x[1]) < 0) || m[0])[0], n = ROSTROS.r[a], i = ((h >>> 9) + (p.cv || 0) * 13) % n, l = Math.floor(i / 32); return [`r_${a}_${l}`, i % 32, Math.ceil(Math.min(32, n - l * 32) / 8)];
+  let h = Math.imul(p.id + 77, 2654435761) >>> 0, q = h % 9973 / 9973 * m.reduce((s, x) => s + x[1], 0); const a = (m.find(x => (q -= x[1]) < 0) || m[0])[0], n = ROSTROS.r[a], i = (p.id * (n % 13 ? 13 : 11) + (p.cv || 0) * 29) % n, l = Math.floor(i / 32); return [`r_${a}_${l}`, i % 32, Math.ceil(Math.min(32, n - l * 32) / 8)];
 }
 const lam = (u, n, f) => `background-image:url(${u}.webp);background-size:800% ${f * 100}%;background-position:${n % 8 / 7 * 100}% ${f > 1 ? Math.floor(n / 8) / (f - 1) * 100 : 0}%`;
 const foto = (p, t, k) => { const m = mias[claveF(p)], f = FOT[p.id], st = `width:${t}px;height:${t}px;`, r = m || f ? null : rostro(p); return m ? `<span class="fo ${k || ''}" style="${st}background-image:url(${m});background-size:cover"></span>` : f || r ? `<span class="fo ${k || ''}" style="${st}${f ? lam('fotos/' + f[0], f[1], f[2]) : lam('rostros/' + r[0], r[1], r[2])}"></span>` : `<span class="fo ${k || ''}" style="${st}">${Caras.cara(p.n, K.DATA.nac[p.nac], K.edad(p), ...ropa(p), p.cv)}</span>`; };
