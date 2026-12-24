@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="es.ligaestrellas.juego"
-    android:versionCode="10" android:versionName="4.1">
+    android:versionCode="11" android:versionName="5.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <application android:label="Liga de las Estrellas" android:icon="@drawable/icono" android:allowBackup="true"
       android:hardwareAccelerated="true" android:theme="@style/Juego">
