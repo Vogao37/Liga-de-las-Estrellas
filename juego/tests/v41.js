@@ -10,7 +10,7 @@ if (parte !== 'ui') {
 { const c = nueva('Betis'), t = c.tac; for (const f of Object.keys(K.FORM)) K.FORM[f].forEach(([s, x, y], i) => { if (i) ok(K.puestoDe(x, y) === s, `zona de ${f} ${i}`); });
   t.f = '4-3-3'; t.xi = K.alinea(K.G.yo, '4-3-3').xi; ok(!Object.keys(K.FORM).includes('Propia'), 'Propia no sale en la lista'); ok(K.mueveSitio(t, 0, .5, .5), 'el portero no se mueve'); ok(t.f === '4-3-3', 'sin cambio si no se puede');
   const base = JSON.stringify(K.FORM['4-3-3']), l0 = K.lineas(t.xi, t.f); ok(!K.mueveSitio(t, 10, .5, .6), 'se puede mover'); ok(t.f === 'Propia' && K.FORM.Propia[10][0] === 6 && K.G.dib.b === '4-3-3', 'pasa a media punta'); ok(JSON.stringify(K.FORM['4-3-3']) === base, 'el 4-3-3 no se toca'); ok(K.lineas(t.xi, t.f).join() !== l0.join(), 'cambia la fuerza');
-  let e = ''; for (let i = 1; i < 11 && !e; i++) e = K.mueveSitio(t, i, .5, .8); ok(e, 'hay tope de delanteros'); const d = K.FORM.Propia; ok(d.filter(q => q[0] < 4 && q[0]).length >= 3 && d.length === 11, 'dibujo válido');
+  let e = ''; for (let i = 1; i < 11 && !e; i++) e = K.mueveSitio(t, i, .5, .8); ok(e, 'hay tope de delanteros'); const d = K.FORM.Propia; ok(d.filter(q => q[0] < 4 && q[0]).length >= 2 && d.length === 11, 'dibujo válido');
   K.carga(JSON.parse(JSON.stringify(K.G))); ok(K.C(K.G.yo).tac.f === 'Propia' && K.FORM.Propia.length === 11, 'se guarda'); let v = 0; while (!K.miPartido() && v++ < 20) K.juegaJornada(); K.juegaJornada(); ok(K.C(K.G.yo).tac.f === 'Propia', 'se juega con él');
   const viejo = K.G.yo; K.G.ofM = [K.G.clubes.find(x => x.n === 'Valencia').id]; }
 // --- torneo de verano

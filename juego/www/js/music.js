@@ -1,4 +1,5 @@
 /* Música y sonidos originales, sintetizados al vuelo con Web Audio (sin ficheros de audio). */
+if (typeof window !== 'undefined' && !window.ruta) window.ruta = r => r; // en la versión de un solo archivo (tools/pc.py) da la imagen o canción que lleva dentro
 (function (root) {
 'use strict';
 let ac = null, bus, efx, eco, ruido, tema = -1, paso = 0, sig = 0, reloj = null, publico = null, gPub = null;
@@ -128,14 +129,17 @@ let son = false, mias = [], nm = 0, au = null, url = '', fija = null;
 // Tema principal: www/musica/futbol.mp3, en bucle y siempre desde el principio.
 const lista = l => l.length ? l : fija ? [fija] : [];
 const principal = () => location.protocol === 'file:' ? Promise.resolve() : fetch('musica/futbol.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b && b.byteLength > 1000) { fija = { n: 'Tema principal', b: new Blob([b], { type: 'audio/mpeg' }) }; if (!mias.length) propias([]); } }).catch(() => {});
-function mia(k) { if (!mias.length) return; nm = (k + mias.length) % mias.length; if (!au) { au = new Audio(); au.volume = .55; au.onended = () => mia(nm + 1); } au.loop = mias.length === 1; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(mias[nm].b); au.src = url; au.play().catch(() => {}); }
+// cada canción propia puede sonar siempre (u: 0), solo en los menús (1) o solo en los partidos (2)
+let donde = 'menu'; const vale = m => m && (!m.u || m.u === (donde === 'partido' ? 2 : 1)), hayMias = () => mias.some(vale);
+function mia(k, todas) { const n = mias.length; if (!n) return; for (let i = 0; i < n; i++, k++) if (todas || vale(mias[(k + n) % n])) break; nm = (k + n) % n; if (!au) { au = new Audio(); au.volume = .55; au.onended = () => mia(nm + 1); } au.loop = mias.filter(vale).length === 1; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(mias[nm].b); au.src = url; au.play().catch(() => {}); }
 function propias(l) { const antes = mias.length; para(); mias = lista(l); nm = 0; if (au) { au.removeAttribute('src'); au = null; } if (op.mus && (mias.length || antes)) musica(); }
+function prueba(i) { if (!abre()) return; para(); mia(i, 1); } // escuchar una canción de la lista
 /* musica('menu' | 'partido'): si ya suena un tema de ese tipo, sigue; si no, entra el siguiente de ese tipo. musica(n) pone uno concreto */
 const ultimo = { menu: -1, partido: -1 };
 const clave = t => t.n.normalize('NFD').replace(/[^a-z ]/gi, '').toLowerCase().trim().replace(/ +/g, '-');
 let disco = null, sinDisco = false; // las canciones van ya grabadas; si un fichero falta, se tocan con el sintetizador
 let oculto = false; // la app está en segundo plano
-const enlaces = {}, lee = c => enlaces[c] ? Promise.resolve(enlaces[c]) : location.protocol === 'file:' ? Promise.resolve(`musica/${c}.ogg`) : fetch(`musica/${c}.ogg`).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (b.size < 1e4) throw 0; return enlaces[c] = URL.createObjectURL(new Blob([b], { type: 'audio/ogg' })); });
+const enlaces = {}, lee = c => enlaces[c] ? Promise.resolve(enlaces[c]) : location.protocol === 'file:' ? Promise.resolve(ruta(`musica/${c}.ogg`)) : fetch(`musica/${c}.ogg`).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (b.size < 1e4) throw 0; return enlaces[c] = URL.createObjectURL(new Blob([b], { type: 'audio/ogg' })); });
 function pon(i) { // el fichero se lee entero antes de sonar: así no depende de cómo lo sirva el móvil
   para(); tema = i; ultimo[T[i].tipo] = i; if (sinDisco) return toca(i);
   const a = disco = new Audio(), falla = () => { if (disco !== a) return; disco = null; sinDisco = true; toca(i); }; a.volume = .6; a.onended = () => { if (disco === a) otra(T[i].tipo); };
@@ -144,10 +148,10 @@ function pon(i) { // el fichero se lee entero antes de sonar: así no depende de
 function apaga(a) { let v = a.volume; const f = setInterval(() => { v -= .1; if (v <= 0) { clearInterval(f); a.pause(); a.removeAttribute('src'); } else a.volume = v; }, 40); }
 function toca(i) { paso = 0; sig = ac.currentTime + .1; bus.gain.cancelScheduledValues(0); bus.gain.setValueAtTime(.3, ac.currentTime); reloj = setInterval(bucle, 80); }
 function otra(tipo) { const l = T.map((t, i) => i).filter(i => T[i].tipo === tipo); pon(l[(l.indexOf(ultimo[tipo]) + 1) % l.length]); }
-function musica(q) { if (!op.mus || !abre()) return; if (mias.length) { if (!au || au.paused) mia(nm); return; } if (typeof q === 'number') { if (!suenaTema() || q !== tema) pon(q); return; } q = q || 'menu'; if (suenaTema() && T[tema].tipo === q) return; otra(q); }
+function musica(q) { if (typeof q === 'string') donde = q; if (!op.mus || !abre()) return; if (hayMias()) { if (disco || reloj) para(); if (!au || au.paused || !vale(mias[nm])) mia(nm); return; } if (au && !au.paused) au.pause(); if (typeof q === 'number') { if (!suenaTema() || q !== tema) pon(q); return; } q = q || 'menu'; if (suenaTema() && T[tema].tipo === q) return; otra(q); }
 const suenaTema = () => reloj || disco;
 function para() { if (au) au.pause(); if (disco) { const a = disco; disco = null; a.onended = a.onerror = null; apaga(a); } if (reloj) { clearInterval(reloj); reloj = null; if (ac) bus.gain.setTargetAtTime(0, ac.currentTime, .08); } }
-function siguiente() { if (mias.length) { mia(nm + 1); return mias[nm].n; } if (!op.mus || !abre()) return ''; const n = (tema + 1) % T.length; pon(n); return T[n].n; }
+function siguiente() { if (hayMias()) { mia(nm + 1); return mias[nm].n; } if (!op.mus || !abre()) return ''; const n = (tema + 1) % T.length; pon(n); return T[n].n; }
 const S = {
   clic() { voz('square', 660, ac.currentTime, .05, .1, { sal: efx, a: 880 }); },
   caja() { [988, 1319].forEach((f, i) => voz('square', f, ac.currentTime + i * .08, .16, .12, { sal: efx })); },
@@ -164,5 +168,5 @@ function grada(v) { // rumor del público: 0 lo apaga
   if (!publico) { publico = ac.createBufferSource(); publico.buffer = ruido; publico.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = .6; gPub = ac.createGain(); gPub.gain.value = 0; publico.connect(f); f.connect(gPub); gPub.connect(efx); publico.start(); }
   gPub.gain.setTargetAtTime(v * .16, ac.currentTime, .4);
 }
-root.Sonido = { op, principal, musica, para, siguiente, suena, grada, propias, titulo: () => mias.length ? (au ? mias[nm].n : '') : tema >= 0 ? T[tema].n : '', temas: T.map(t => t.n), claves: T.map(clave), planes: T.map(t => t.plan), ensaya, pausa: () => { if (ac) ac.suspend(); oculto = true; const x = au || disco; son = !!x && (!x.paused || x === disco); if (x) x.pause(); }, sigue: () => { oculto = false; if (ac) ac.resume(); const x = au || disco; if (son && op.mus && x && x.src) x.play().catch(() => {}); son = false; } };
+root.Sonido = { op, principal, musica, para, siguiente, suena, grada, propias, prueba, titulo: () => hayMias() || au && !au.paused ? (au ? mias[nm].n : '') : tema >= 0 ? T[tema].n : '', temas: T.map(t => t.n), claves: T.map(clave), planes: T.map(t => t.plan), ensaya, pausa: () => { if (ac) ac.suspend(); oculto = true; const x = au || disco; son = !!x && (!x.paused || x === disco); if (x) x.pause(); }, sigue: () => { oculto = false; if (ac) ac.resume(); const x = au || disco; if (son && op.mus && x && x.src) x.play().catch(() => {}); son = false; } };
 })(window);

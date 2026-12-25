@@ -7,6 +7,8 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -15,14 +17,17 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 
 /** Ventana única que muestra el juego (carpeta assets/www). No pide permisos ni usa internet. */
 public class MainActivity extends Activity {
     private static final String BASE = "https://juego.local/";
     private WebView web;
     private ValueCallback<Uri[]> foto;
+    private byte[] partida;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -64,11 +69,14 @@ public class MainActivity extends Activity {
                 if (foto != null) foto.onReceiveValue(null);
                 foto = res;
                 String[] t = p.getAcceptTypes();
-                String tipo = t != null && t.length > 0 && t[0].startsWith("audio") ? "audio/*" : "image/*";
+                String q = t != null && t.length > 0 ? t[0] : "";
+                boolean audio = q.startsWith("audio");
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType(q.startsWith("image") ? "image/*" : "*/*") // las partidas (.pcf) no tienen tipo propio
+                        .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                if (audio) i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"audio/*", "application/ogg", "video/mp4"});
                 try {
-                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT)
-                            .addCategory(Intent.CATEGORY_OPENABLE).setType(tipo)
-                            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE), 1);
+                    startActivityForResult(i, 1);
                 } catch (ActivityNotFoundException e) {
                     foto = null;
                     return false;
@@ -91,7 +99,30 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.addJavascriptInterface(new Movil(), "Movil");
         web.loadUrl(BASE + "index.html");
+    }
+
+    /** Lo único que el juego pide al móvil: guardar una partida en el archivo que elija el usuario. */
+    private class Movil {
+        @JavascriptInterface
+        public void guarda(final String nombre, final String base64) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    partida = Base64.decode(base64, Base64.DEFAULT);
+                    try {
+                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                                .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, nombre), 2);
+                    } catch (ActivityNotFoundException e) {
+                        avisa("No hay dónde guardar el archivo.");
+                    }
+                }
+            });
+        }
+    }
+
+    private void avisa(String t) {
+        Toast.makeText(this, t, Toast.LENGTH_LONG).show();
     }
 
     @Override
@@ -104,6 +135,19 @@ public class MainActivity extends Activity {
             } else if (res == RESULT_OK && d != null && d.getData() != null) u = new Uri[] {d.getData()};
             foto.onReceiveValue(u);
             foto = null;
+        }
+        if (cod == 2 && partida != null) {
+            if (res == RESULT_OK && d != null && d.getData() != null) {
+                try {
+                    OutputStream o = getContentResolver().openOutputStream(d.getData());
+                    o.write(partida);
+                    o.close();
+                    avisa("Partida guardada.");
+                } catch (IOException | RuntimeException e) {
+                    avisa("No se ha podido guardar la partida.");
+                }
+            }
+            partida = null;
         }
     }
 

@@ -40,13 +40,10 @@ const FORM = {
 };
 /* Dibujo propio del usuario: cada jugador donde él lo ponga. FORM.Propia lo devuelve como uno más, sin salir en las listas */
 Object.defineProperty(FORM, 'Propia', { get: () => G && G.dib ? G.dib.d : FORM['4-4-2'], enumerable: false });
-const ZONAS = [[2, 0, .1, .2, .36], [3, .2, .1, .8, .3], [1, .8, .1, 1, .36], [4, .28, .3, .72, .435], [8, 0, .36, .28, .6], [5, .28, .435, .72, .56], [7, .72, .36, 1, .6], [6, .28, .56, .72, .72], [10, 0, .6, .28, .95], [11, .28, .72, .72, .95], [9, .72, .6, 1, .95]]; // [puesto, x0, y0, x1, y1]
 const puestoDe = (x, y) => y < .36 && x < .2 ? 2 : y < .36 && x > .8 ? 1 : y < .3 ? 3 : y < .435 && x >= .28 && x <= .72 ? 4 : y < .36 ? 3 : x < .28 ? y < .6 ? 8 : 10 : x > .72 ? y < .6 ? 7 : 9 : y < .56 ? 5 : y < .72 ? 6 : 11;
-const CABEN = [1, 1, 1, 5, 3, 3, 2, 1, 1, 1, 1, 3]; // jugadores por zona, para que no haya dibujos tramposos
-function mueveSitio(t, i, x, y) { // lleva al titular i a otra parte del campo; devuelve un aviso si no se puede
-  if (!i) return 'El portero no sale de su área.'; const d = FORM[t.f].map(q => q.slice()), n = l => d.filter(q => l.includes(q[0])).length; x = lim(x, .07, .93); y = lim(y, .13, .88); d[i] = [puestoDe(x, y), Math.round(x * 100) / 100, Math.round(y * 100) / 100];
-  if (n([1, 2, 3]) < 3) return 'Hacen falta al menos 3 defensas.'; if (n([3]) < 2) return 'Hacen falta al menos 2 centrales.'; if (n([4, 5, 6]) > 4) return 'Por el centro del campo caben 4 como mucho.'; if (n([1, 2, 3]) > 5) return 'Como mucho, 5 defensas.'; if (n([9, 10, 11]) < 1) return 'Hace falta al menos un delantero.'; if (n([9, 10, 11]) > 4) return 'Como mucho, 4 delanteros.';
-  const s = d[i][0], tope = CABEN[s]; if (n([s]) > tope) return `En esa zona ${tope > 1 ? `caben ${tope} como mucho` : 'solo cabe uno'}: suelta encima de un compañero para cambiarlos.`;
+function mueveSitio(t, i, x, y) { // lleva al titular i a cualquier parte del campo; devuelve un aviso si no se puede
+  if (!i) return 'El portero no sale de su área.'; const d = FORM[t.f].map(q => q.slice()), n = l => d.filter(q => l.includes(q[0])).length; x = lim(x, .05, .95); y = lim(y, .11, .9); d[i] = [puestoDe(x, y), Math.round(x * 100) / 100, Math.round(y * 100) / 100];
+  if (n([1, 2, 3]) < 2) return 'Deja al menos a 2 jugadores atrás.'; if (n([1, 2, 3]) > 6) return 'Como mucho, 6 defensas.'; if (n([9, 10, 11]) > 5) return 'Como mucho, 5 delanteros.';
   G.dib = { d, b: t.f === 'Propia' ? G.dib.b : t.f }; t.f = 'Propia'; return '';
 }
 const nomDib = t => { if (t.f !== 'Propia') return t.f; const n = l => FORM.Propia.filter(q => l.includes(q[0])).length, a = n([1, 2, 3]), c = n([9, 10, 11]); return `${a}-${10 - a - c}-${c} propio`; };
@@ -55,7 +52,61 @@ const PESO = [ // [defensa, medio, ataque] que aporta cada puesto
   [.25, .75, .45], [.25, .75, .45], [.08, .45, .85], [.08, .45, .85], [.02, .2, 1]];
 const REFP = [4.7, 4.2, 3.7];
 
-function factorPos(p, s) { // 1 = rinde al 100 %. Con partidos en un puesto nuevo se va adaptando
+/* Lo que aporta un jugador según el punto exacto donde juega: por el centro y por la banda, de atrás adelante */
+const COLC = [[.18, 3], [.39, 4], [.49, 5], [.63, 6], [.82, 11]], COLB = [[.25, 1], [.52, 7], [.74, 9]], APO = new WeakMap();
+function aporta(q) {
+  if (!q[0]) return PESO[0]; let w = APO.get(q); if (w) return w; const col = l => { const y = lim(q[2], l[0][0], l[l.length - 1][0]); let i = 0; while (i < l.length - 2 && y > l[i + 1][0]) i++; const u = (y - l[i][0]) / (l[i + 1][0] - l[i][0]); return PESO[l[i][1]].map((a, k) => a * (1 - u) + PESO[l[i + 1][1]][k] * u); };
+  const b = lim((Math.abs(q[1] - .5) - .22) / .1, 0, 1), C1 = col(COLC), B1 = col(COLB); w = C1.map((a, k) => a * (1 - b) + B1[k] * b); APO.set(q, w); return w;
+}
+/* Sitio ideal de cada jugador: parte del centro de su puesto y se desplaza según sus cualidades, comparadas con las normales de ese puesto.
+   REFA: diferencia media de cada atributo con la media del jugador, por puesto (velocidad, resistencia, agresividad, calidad, remate, regate, pase, tiro, entradas) */
+const SITIO = [[.5, .04], [.86, .25], [.14, .25], [.5, .19], [.5, .39], [.5, .49], [.5, .63], [.87, .52], [.13, .52], [.84, .73], [.16, .73], [.5, .81]], ANCHO = [0, 0, 0, .24, .13, .2, .13, 0, 0, 0, 0, .14];
+const REFA = [0, [6, 4, -3, -6, -20, -3, -5, -18, -3], [6, 4, -3, -6, -20, -3, -5, -18, -3], [-7, -2, 1, -11, -22, -17, -13, -28, 0], [-6, 3, 1, -2, -17, -4, -5, -13, -2], [-2, 3, -3, 1, -12, 0, -1, -5, -7], [2, -3, -14, 1, -10, 2, -2, -3, -23], [9, -2, -17, -3, -12, 2, -5, -5, -28], [9, -2, -17, -3, -12, 2, -5, -5, -28], [9, -4, -16, -2, -8, 4, -4, -2, -31], [9, -4, -16, -2, -8, 4, -4, -2, -31], [2, -3, -11, -5, -1, -2, -14, 0, -40]];
+// [atributo, cuánto lo mueve hacia delante, por qué si es mucho, por qué si es poco]
+const DEL = { 1: [[0, .04, 'es rápido para subir', 'es lento y le cogen la espalda'], [5, .03, 'desborda por fuera', 'sufre si tiene que regatear'], [8, -.045, 'su fuerte es defender', 'defiende justo y luce más arriba']], 3: [[0, .035, 'corre y puede defender lejos del área', 'es lento: mejor cerca del área'], [6, .02, 'saca bien el balón', 'el balón le quema'], [8, -.015, 'manda dentro del área', 'le cuesta en el cuerpo a cuerpo']], 5: [[4, .035, 'tiene llegada y gol', 'le falta remate'], [7, .025, 'tira bien de lejos', 'no tiene tiro'], [5, .025, 'se va de su par', 'no es de regate'], [8, -.05, 'roba muchos balones', 'defiende poco y luce más arriba']], 9: [[4, .04, 'es un rematador', 'le falta remate'], [7, .03, 'tiene mucho tiro', 'no tiene tiro'], [6, -.035, 'le gusta bajar a combinar', 'lo suyo es la profundidad']], 11: [[4, .035, 'vive del área', 'no es un rematador puro'], [0, .025, 'ataca el espacio', 'es lento para correr al espacio'], [6, -.04, 'baja a combinar', 'pasa mal y rinde junto a la portería'], [5, -.02, 'le gusta encarar desde atrás', 'no es de regate']] };
+const FUERA = [[0, .035, 'con campo para correr', 'no tiene velocidad para la banda'], [6, .03, 'centra bien', 'no es de centrar'], [7, -.035, 'busca el tiro desde dentro', 'no tiene tiro para irse dentro'], [3, -.02, 'por dentro aprovecha su calidad', 'por dentro le falta calidad']];
+const GRUPO = [0, 1, 1, 3, 5, 5, 5, 5, 5, 9, 9, 11], TOPE = [0, .1, .1, .06, .07, .09, .09, .1, .1, .1, .1, .09];
+function ideal(p, s) { // {x0, x1, y}: franja donde más rinde jugando de s, y los motivos
+  const r = k => lim((p.at[k] - p.me - REFA[s][k]) / 12, -1, 1), su = l => l.map(([k, m, a, b]) => [r(k) * m, r(k) > 0 ? a : b, r(k) > .15]), v = su(DEL[GRUPO[s]]), y = SITIO[s][1] + lim(suma(v, a => a[0]) * 1.5, -TOPE[s], TOPE[s]); let [x] = SITIO[s];
+  if (!ANCHO[s]) { const h = su(FUERA), ca = !!p.z === (x > .5); h.push([ca ? -.03 : .015, ca ? 'a pie cambiado encara hacia dentro' : 'por su pie llega a la línea y centra', 1]); const o = lim(suma(h, a => a[0]) * 1.5, -.09, .06); x += x > .5 ? o : -o; return { x0: x, x1: x, y, v, h }; }
+  const tira = [p.pos, ...p.alt].reduce((a, z) => a + ([1, 7, 9].includes(z) ? 1 : [2, 8, 10].includes(z) ? -1 : 0), p.z ? -1 : 0), a = ANCHO[s]; return { x0: tira > 0 ? .5 : .5 - a, x1: tira < 0 ? .5 : .5 + a, y, v, h: [] };
+}
+const lejos = (o, x, y) => { const dx = (x < o.x0 ? o.x0 - x : x > o.x1 ? x - o.x1 : 0) * .72, dy = y - o.y; return dx * dx + dy * dy; };
+const IDE = new Map(); // los ideales cambian muy poco: se guardan mientras no cambien la media ni los atributos
+function ideales(p) { const k = p.at.join() + p.me + p.pos + p.alt + p.z, m = IDE.get(p.id); if (m && m.k === k) return m.l; const l = SITIO.map((_, s) => s ? ideal(p, s) : null); if (IDE.size > 400) IDE.clear(); IDE.set(p.id, { k, l }); return l; }
+function mejorRol(p, x, y) { const l = ideales(p); let b = 1, m = 0; for (let s = 1; s < 12; s++) { const v = factorRol(p, s) * (1.035 - 6 * lejos(l[s], x, y)); if (v > m) { m = v; b = s; } } return { f: Math.max(.55, m), s: b, o: l[b] }; }
+/* 1 = rinde al 100 %. s es un puesto o un hueco del dibujo [puesto, x, y]: a los tuyos les cuenta el punto exacto del campo */
+const factorPos = (p, s) => !Array.isArray(s) ? factorRol(p, s) : p.c !== G.yo || !p.pos || !s[0] ? factorRol(p, s[0]) : mejorRol(p, s[1], s[2]).f;
+/* Dibujos propios: quien juega encima de un compañero le estorba, y una banda sin nadie se paga */
+const EST = new WeakMap();
+function estorbo(d) {
+  let e = EST.get(d); if (e) return e; const n = d.map(() => 1), par = []; for (let i = 1; i < d.length; i++) for (let j = i + 1; j < d.length; j++) { const m = Math.hypot((d[i][1] - d[j][1]) * .85, d[i][2] - d[j][2]); if (m < .13) { const q = 1 - (.13 - m) * 1.3; n[i] *= q; n[j] *= q; par.push([i, j]); } }
+  const l = d.slice(1).map(q => q[1]), ban = [lim((Math.min(...l) - .25) * .3, 0, .06), lim((.75 - Math.max(...l)) * .3, 0, .06)]; const cen = Math.max(0, 2 - d.slice(1).filter(q => Math.abs(q[1] - .5) < .27 && q[2] < .33).length) * .035; e = { n, par, ban, cen }; EST.set(d, e); return e;
+}
+function sitio(t, i) { // cómo le sienta a un titular el punto donde está, con su porqué
+  const q = FORM[t.f][i], p = J(t.xi[i]); if (!p) return null; if (!i || !p.pos) return { f: factorPos(p, q), x: '', pisa: [] };
+  const m = mejorRol(p, q[1], q[2]), e = estorbo(FORM[t.f]), pisa = e.par.filter(a => a.includes(i)).map(a => J(t.xi[a[0] === i ? a[1] : a[0]])).filter(Boolean), propio = factorRol(p, m.s) >= .95, o = propio ? m.o : ideales(p)[p.pos], dy = o.y - q[2], dx = q[1] < o.x0 ? o.x0 - q[1] : q[1] > o.x1 ? o.x1 - q[1] : 0, l = [], por = (v, g) => (v.filter(a => a[0] * g > .004).sort((a, b) => (b[0] - a[0]) * g)[0] || [])[1];
+  let w = ''; if (Math.abs(dy) > .035) { l.push(dy > 0 ? 'más adelante' : 'más atrás'); w = por(o.v, dy); }
+  if (Math.abs(dx) > .04) { const b = SITIO[propio ? m.s : p.pos][0], fu = b === .5 ? 0 : b > .5 ? dx : -dx; l.push(fu > 0 && Math.abs(q[1] - b) < .3 ? 'más pegado a la banda' : fu < 0 && Math.abs(q[1] - b) < .3 ? 'más por dentro' : dx > 0 ? 'más a la derecha' : 'más a la izquierda'); if (!w || Math.abs(dx) > Math.abs(dy) * 1.5) w = !fu && p.z && dx < 0 ? 'es zurdo' : o.h.length && fu ? por(o.h, fu) || w : w; }
+  const av = suma(o.v, a => a[0]), bueno = (o.v.filter(a => a[2] && a[0] * av > 0).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))[0] || [])[1], x = !propio ? `No es su zona: es ${POS[p.pos]}. Le irá mejor ${l.join(' y ') || 'en su puesto'}.` : l.length ? `Rendiría mejor ${l.join(' y ')}${w ? `: ${w}` : ''}.` : `Está en su sitio${bueno ? `: ${bueno}` : ''}.`;
+  return { f: m.f * e.n[i], s: m.s, pisa, x: x + (pisa.length ? ` Se pisa con ${pisa.map(a => a.n).join(' y ')}: apártalos un poco.` : '') + (cansa(p, q) > 1.08 ? ' Aquí correrá más y se cansará antes.' : '') };
+}
+const cansa = (p, q) => !p.pos || !q[0] ? 1 : 1 + (1 - Math.min(1, factorPos(p, q))) * .5 + (LINEA[p.pos] === 1 && Math.abs(q[1] - .5) > .26 && q[2] > .32 ? .1 : 0); // fuera de su sitio, o de carrilero, se corre más
+function avisosDib(t) { // lo que le falta al dibujo propio
+  if (t.f !== 'Propia') return []; const e = estorbo(FORM.Propia), o = [], n = i => J(t.xi[i]) ? J(t.xi[i]).n : 'un hueco'; if (e.ban[0] > .008) o.push('La banda izquierda está vacía: por ahí os entrarán.'); if (e.ban[1] > .008) o.push('La banda derecha está vacía: por ahí os entrarán.'); if (e.cen) o.push(e.cen > .05 ? 'No hay centrales: el área queda sola.' : 'Solo hay un central: el área queda desprotegida.');
+  e.par.forEach(([i, j]) => o.push(`${n(i)} y ${n(j)} se pisan: sepáralos.`)); return o;
+}
+function prueba(t, i, x, y) { // qué pasaría si el titular i jugase ahí, sin tocar nada
+  const f = t.f, d = G.dib, er = mueveSitio(t, i, x, y), r = { er }; if (!er) { r.l = lineas(t.xi, t.f); r.f = factorPos(J(t.xi[i]), FORM.Propia[i]) * estorbo(FORM.Propia).n[i]; } t.f = f; G.dib = d; return r;
+}
+function mejorSitio(t, i, r) { // el mejor punto para él sin estorbar; r: sin alejarse más que eso
+  const p = J(t.xi[i]), d = FORM[t.f].map(q => q.slice()), [, x0, y0] = d[i]; let m = null; if (!p || !i || !p.pos) return null;
+  for (let x = .06; x < .95; x += .02) for (let y = .12; y < .9; y += .02) { const u = Math.hypot((x - x0) * .8, y - y0); if (r && u > r) continue; let v = mejorRol(p, x, y).f; d.forEach((q, j) => { if (j && j !== i) { const g = Math.hypot((x - q[1]) * .85, y - q[2]); if (g < .13) v *= 1 - (.13 - g) * 2.6; } }); v -= u * .004; if (!m || v > m[0]) m = [v, x, y]; } return m;
+}
+function ajusta(t) { // el segundo entrenador retoca a cada uno alrededor de donde está, sin cambiar el dibujo
+  let n = 0; for (let k = 0; k < 2; k++) for (let i = 1; i < 11; i++) { const q = FORM[t.f][i], m = mejorSitio(t, i, .11); if (m && Math.hypot(m[1] - q[1], m[2] - q[2]) > .025 && puestoDe(m[1], m[2]) === q[0] && !mueveSitio(t, i, m[1], m[2])) n++; } return n;
+}
+function factorRol(p, s) { // rendimiento en un puesto, en general. Con partidos en un puesto nuevo se va adaptando
   const f = factorBase(p, s), n = p.ap && s !== 0 && p.pos !== 0 && p.ap[s] || 0; return n && f < .98 ? f + (.98 - f) * Math.min(1, n / APRENDE) : f;
 }
 const APRENDE = 18;
@@ -367,8 +418,8 @@ function juegaTorneo(i) {
 /* ---------- tácticas ---------- */
 function alinea(club, forma, comp) {
   const s = FORM[forma], libres = plantilla(club).filter(p => disponible(p, comp)), M = {}, z = Array(11).fill(-1), usado = libres.map(() => false);
-  s.forEach(([q]) => { if (!M[q]) M[q] = libres.map(p => nivel(p, q)); }); // nivel de cada jugador en cada puesto, una sola vez
-  const v = (k, i) => k < 0 ? -1 : M[s[i][0]][k];
+  const mio = club === G.yo, cl = i => mio ? 'h' + i : s[i][0]; s.forEach((q, i) => { if (!M[cl(i)]) M[cl(i)] = libres.map(p => nivel(p, q)); }); // nivel de cada jugador en cada hueco, una sola vez
+  const v = (k, i) => k < 0 ? -1 : M[cl(i)][k];
   const orden = [...Array(11).keys()].map(i => ({ i, n: libres.filter(p => factorPos(p, s[i][0]) > .95).length })).sort((a, b) => a.n - b.n);
   orden.forEach(({ i }) => { let m = -1; libres.forEach((p, k) => { if (!usado[k] && v(k, i) > v(m, i)) m = k; }); if (m >= 0) { z[i] = m; usado[m] = true; } });
   // corrige la asignación voraz: cambia titulares de sitio y vuelve a mirar el banquillo hasta que nada mejora
@@ -384,36 +435,36 @@ function alinea(club, forma, comp) {
 }
 function recoloca(ids, forma) { // reparte a los mismos jugadores en otra formación
   const s = FORM[forma], xi = Array(11).fill(-1), q = ids.filter(i => i >= 0); if (ids[0] >= 0) { xi[0] = ids[0]; q.splice(q.indexOf(ids[0]), 1); }
-  while (q.length) { let m = null; q.forEach(id => { for (let i = 1; i < 11; i++) if (xi[i] < 0) { const v = nivel(J(id), s[i][0]) / J(id).me; if (!m || v > m[0]) m = [v, id, i]; } }); if (!m) break; xi[m[2]] = m[1]; q.splice(q.indexOf(m[1]), 1); }
+  while (q.length) { let m = null; q.forEach(id => { for (let i = 1; i < 11; i++) if (xi[i] < 0) { const v = nivel(J(id), s[i]) / J(id).me; if (!m || v > m[0]) m = [v, id, i]; } }); if (!m) break; xi[m[2]] = m[1]; q.splice(q.indexOf(m[1]), 1); }
   return xi;
 }
 /* Nivel de cada línea [defensa, medio, ataque, portero] de un once concreto */
 function lineas(xi, forma) {
-  const l = [0, 0, 0], w = [0, 0, 0]; let por = 25;
-  FORM[forma].forEach(([s], i) => { const q = xi[i] < 0 ? 28 : nivel(J(xi[i]), s); if (s === 0) por = q; else for (let k = 0; k < 3; k++) { l[k] += PESO[s][k] * q; w[k] += PESO[s][k]; } });
-  return l.map((x, k) => x / w[k] * Math.pow(w[k] / REFP[k], .16)).concat(por);
+  const l = [0, 0, 0], w = [0, 0, 0], F = FORM[forma], e = forma === 'Propia' ? estorbo(F) : null; let por = 25;
+  F.forEach((s, i) => { const q = xi[i] < 0 ? 28 : nivel(J(xi[i]), s) * (e ? e.n[i] : 1); if (s[0] === 0) por = q; else { const a = aporta(s); for (let k = 0; k < 3; k++) { l[k] += a[k] * q; w[k] += a[k]; } } });
+  const b = e ? e.ban[0] + e.ban[1] : 0; return l.map((x, k) => x / w[k] * Math.pow(w[k] / REFP[k], .16) * (1 - b * [1, .3, .8][k] - (e && !k ? e.cen : 0))).concat(por);
 }
 /* Para qué está hecho un once: toque (pase y calidad), velocidad arriba, regate y entradas, siempre respecto a su propia media */
 function perfil(xi, forma) {
-  const z = (k, f) => { let s = 0, n = 0; FORM[forma].forEach(([q], i) => { if (q === 0 || xi[i] < 0) return; const p = J(xi[i]), w = PESO[q][k]; s += w * (f(p.at) - p.me); n += w; }); return n ? s / n : 0; };
+  const z = (k, f) => { let s = 0, n = 0; FORM[forma].forEach((q, i) => { if (q[0] === 0 || xi[i] < 0) return; const p = J(xi[i]), w = aporta(q)[k]; s += w * (f(p.at) - p.me); n += w; }); return n ? s / n : 0; };
   return { tq: lim((z(1, a => (a[3] + a[6]) / 2) + 2.8) * .02, -.06, .06), ve: lim(z(2, a => a[0]) * .01, -.08, .08), rg: z(2, a => a[5]), en: z(0, a => a[8]) };
 }
 /* Plan de cada rival según lo fuerte que sea el contrario, el campo y sus jugadores */
 function plan(c, riv, casa) { const d = C(c).f0 - C(riv).f0 + (casa ? 2 : -2), f = perfil(C(c).tac.xi, C(c).tac.f); return { ment: d > 5 ? 4 : d < -5 ? 2 : 3, pres: d > 3 ? 3 : d < -7 ? 1 : 2, est: d < -5 || f.ve > f.tq + .02 ? 2 : f.tq > 0 ? 0 : 1 }; }
 /* El mejor atacante de un once y cuánto sobresale del ataque de su equipo */
-function estrella(xi, forma, atq) { let id = -1, m = 0; xi.forEach((x, i) => { if (x < 0 || !i) return; const s = FORM[forma][i][0], v = nivel(J(x), s); if (PESO[s][2] >= .6 && v > m) { m = v; id = x; } }); return { id, sob: m - (atq === undefined ? lineas(xi, forma)[2] : atq) }; }
+function estrella(xi, forma, atq) { let id = -1, m = 0; xi.forEach((x, i) => { if (x < 0 || !i) return; const s = FORM[forma][i], v = nivel(J(x), s); if (aporta(s)[2] >= .5 && v > m) { m = v; id = x; } }); return { id, sob: m - (atq === undefined ? lineas(xi, forma)[2] : atq) }; }
 /* «Automática»: repite el último once y toca como mucho a dos, los que más ganan; así no se pierde la compenetración */
 function alineaSuave(club, comp) {
   const c = C(club), t = c.tac, todo = alinea(club, t.f, comp); if (!c.ult11) return Object.assign({ n: 11 }, todo);
   t.xi = recoloca(c.ult11.map(i => i >= 0 && J(i) && J(i).c === club ? i : -1), t.f); t.sup = []; repasaAlineacion(club, comp);
-  for (let k = 2 - cambiosOnce(club); k > 0; k--) { let m = null; t.xi.forEach((id, i) => { const s = FORM[t.f][i][0], q = id < 0 ? 0 : nivel(J(id), s); G.idx[club].forEach(z => { if (t.xi.includes(z) || !disponible(J(z), comp)) return; const d = nivel(J(z), s) - q; if (d > 2 && (!m || d > m[0])) m = [d, i, z]; }); }); if (!m) break; t.xi[m[1]] = m[2]; }
+  for (let k = 2 - cambiosOnce(club); k > 0; k--) { let m = null; t.xi.forEach((id, i) => { const s = FORM[t.f][i], q = id < 0 ? 0 : nivel(J(id), s); G.idx[club].forEach(z => { if (t.xi.includes(z) || !disponible(J(z), comp)) return; const d = nivel(J(z), s) - q; if (d > 2 && (!m || d > m[0])) m = [d, i, z]; }); }); if (!m) break; t.xi[m[1]] = m[2]; }
   if (puntosXI(todo.xi, t.f) - puntosXI(t.xi, t.f) > 44) return Object.assign({ n: 11 }, todo); // el once viejo se ha quedado muy atrás
   t.sup = []; repasaAlineacion(club, comp); return { xi: t.xi, sup: t.sup, n: cambiosOnce(club) };
 }
 /* Compenetración del equipo del usuario: sube al repetir once y baja con muchos cambios */
 const cambiosOnce = c => { const u = C(c).ult11; return u ? C(c).tac.xi.filter(i => i >= 0 && !u.includes(i)).length : 0; };
 const cohesion = c => lim((C(c).coh === undefined ? 50 : C(c).coh) - Math.max(0, cambiosOnce(c) - 2) * 6, 0, 100);
-const puntosXI = (xi, forma) => suma(xi.map((id, i) => id < 0 ? 30 : nivel(J(id), FORM[forma][i][0])), x => x);
+const puntosXI = (xi, forma) => suma(xi.map((id, i) => id < 0 ? 30 : nivel(J(id), FORM[forma][i])), x => x);
 function tacticaIA(club) {
   let mejor = null, mv = -1;
   ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '5-3-2'].forEach(f => { const a = alinea(club, f), v = puntosXI(a.xi, f) + rnd() * 6; if (v > mv) { mv = v; mejor = Object.assign({ f }, a); } });
@@ -423,7 +474,7 @@ function repasaAlineacion(club, comp) { // sustituye a los no disponibles; devue
   const t = C(club).tac, cambios = [], ok = id => id >= 0 && J(id).c === club && disponible(J(id), comp);
   t.sup = t.sup.filter(ok);
   const libres = () => plantilla(club).filter(p => disponible(p, comp) && !t.xi.includes(p.id));
-  t.xi.forEach((id, i) => { if (ok(id)) return; const s = FORM[t.f][i][0], l = libres().sort((a, b) => nivel(b, s) - nivel(a, s))[0]; t.xi[i] = l ? l.id : -1; if (l) { t.sup = t.sup.filter(x => x !== l.id); cambios.push([id, l.id]); } });
+  t.xi.forEach((id, i) => { if (ok(id)) return; const s = FORM[t.f][i], l = libres().sort((a, b) => nivel(b, s) - nivel(a, s))[0]; t.xi[i] = l ? l.id : -1; if (l) { t.sup = t.sup.filter(x => x !== l.id); cambios.push([id, l.id]); } });
   libres().sort((a, b) => b.me - a.me).forEach(p => { if (t.sup.length < 9 && !t.sup.includes(p.id) && !(p.pos === 0 && t.sup.some(x => J(x).pos === 0))) t.sup.push(p.id); });
   return cambios;
 }
@@ -536,7 +587,7 @@ class Partido {
       const club = C(c);
       if (c !== G.yo) { let a = alinea(c, club.tac.f, comp.id); if (a.xi[0] < 0 || J(a.xi[0]).pos) { const p = joven(c, 18, Math.round(club.f0 - 11), Math.round(club.f0 - 2), 0); contrato(p, 2); mueve(p, c); a = alinea(c, club.tac.f, comp.id); } club.tac.xi = a.xi; club.tac.sup = a.sup; Object.assign(club.tac, plan(c, c === m.h ? m.a : m.h, c === m.h)); } else repasaAlineacion(c, comp.id);
       const t = club.tac;
-      return { c, t: { f: t.f, xi: t.xi.slice(), sup: t.sup.slice(), ment: t.ment, pres: t.pres, est: t.est, ent: t.ent, marc: t.marc, des: t.des, pen: t.pen, fal: t.fal, cor: t.cor, cap: t.cap }, g: 0, tiros: 0, pue: 0, cor: 0, fal: 0, pos: 0, cam: 0, am: {}, exp: 0, not: {}, sit: {}, jug: new Set(t.xi.filter(i => i >= 0)) };
+      return { c, t: { f: t.f, xi: t.xi.slice(), sup: t.sup.slice(), ment: t.ment, pres: t.pres, est: t.est, ent: t.ent, marc: t.marc, des: t.des, pen: t.pen, fal: t.fal, cor: t.cor, cap: t.cap }, g: 0, tiros: 0, pue: 0, cor: 0, fal: 0, pos: 0, cam: 0, am: {}, exp: 0, not: {}, sit: {}, fa: {}, ca: {}, jug: new Set(t.xi.filter(i => i >= 0)) };
     });
     this.eq.forEach(e => { if (e.c === G.yo) { e.coh = cohesion(e.c); e.nuevos = cambiosOnce(e.c); e.xi0 = e.t.xi.slice(); e.pri = 1 + efPrima(G.pri || 0); } });
     this.prev = [0, 0]; this.rev = revision(comp, m);
@@ -546,7 +597,7 @@ class Partido {
   }
   calcula() {
     this.eq.forEach(e => {
-      e.t.xi.forEach((id, i) => { if (id >= 0) e.sit[id] = FORM[e.t.f][i][0]; }); const l = lineas(e.t.xi, e.t.f), k = (e.coh ? 1 + (e.coh - 50) * .0006 : 1) * (e.pri || 1) * (e.g < this.eq[1 - this.eq.indexOf(e)].g && this.manda(e) ? 1.012 : 1) * (e.c === G.yo ? 1 + R.v('estr') * .004 : 1);
+      e.t.xi.forEach((id, i) => { if (id < 0) return; const q = FORM[e.t.f][i]; e.sit[id] = q[0]; e.fa[id] = factorPos(J(id), q); e.ca[id] = e.c === G.yo ? cansa(J(id), q) : 1; }); const l = lineas(e.t.xi, e.t.f), k = (e.coh ? 1 + (e.coh - 50) * .0006 : 1) * (e.pri || 1) * (e.g < this.eq[1 - this.eq.indexOf(e)].g && this.manda(e) ? 1.012 : 1) * (e.c === G.yo ? 1 + R.v('estr') * .004 : 1);
       e.l = l.slice(0, 3).map(x => x * k); e.por = l[3]; e.pf = perfil(e.t.xi, e.t.f); e.est = estrella(e.t.xi, e.t.f, e.l[2]);
     });
   }
@@ -561,7 +612,7 @@ class Partido {
   /* Lanzador elegido o, si no está en el campo, el mejor: falta por tiro y calidad, córner por pase */
   lanza(e, k) { const q = e.t[k], v = i => k === 'cor' ? J(i).at[6] : J(i).at[7] + J(i).at[3] * .4, l = e.t.xi.slice(1).filter(i => i >= 0), m = l.reduce((a, b) => a === -1 || v(b) > v(a) ? b : a, -1), id = q >= 0 && l.includes(q) ? q : m; return id < 0 ? null : { id, k: Math.exp((v(id) - v(m)) * .009) }; }
   manda(e) { const l = e.t.xi.filter(i => i >= 0), c = e.t.cap >= 0 && l.includes(e.t.cap) ? e.t.cap : capitan(l); return c >= 0 && caracter(J(c)).n === 'Líder'; } // con un líder de capitán, el equipo reacciona cuando pierde
-  elige(e, peso) { const l = []; let t = 0; e.t.xi.forEach((id, i) => { if (id < 0) return; const w = peso(J(id), FORM[e.t.f][i][0]); t += w; l.push([id, t]); }); const r = rnd() * t; return (l.find(x => x[1] >= r) || l[l.length - 1] || [-1])[0]; }
+  elige(e, peso) { const l = []; let t = 0; e.t.xi.forEach((id, i) => { if (id < 0) return; const q = FORM[e.t.f][i], w = peso(J(id), q[0], aporta(q)); t += w; l.push([id, t]); }); const r = rnd() * t; return (l.find(x => x[1] >= r) || l[l.length - 1] || [-1])[0]; }
   evento(t, i, o) { const e = Object.assign({ m: this.min, t, i, g: [this.eq[0].g, this.eq[1].g] }, o); this.ev.push(e); this.ult.push(e); return e; }
   gol(i, id, asis, tipo) { const e = this.eq[i]; e.g++; e.pue++; e.tiros++; this.nota(e, id, 1.1); if (asis >= 0) this.nota(e, asis, .6); this.evento('gol', i, { p: id, p2: asis, tipo, var: this.rev && rnd() < .14 ? this.rev : '' }); if (this.mio >= 0) A.marca(this, i, id, asis); }
   nota(e, id, v) { e.not[id] = (e.not[id] || 0) + v; }
@@ -581,12 +632,12 @@ class Partido {
     const [x, y] = this.eq, dom = x.dom / (x.dom + y.dom);
     const i = rnd() < dom ? 0 : 1, e = this.eq[i], r = this.eq[1 - i]; e.pos++; this.i = i;
     // cansancio
-    this.eq.forEach(q => q.t.xi.forEach(id => { if (id >= 0) { const p = J(id); p.en = Math.max(20, p.en - (.36 - p.at[1] * .0019) * [.85, 1, 1.22][q.t.pres - 1] * (p.pos === 0 ? .35 : 1)); } }));
+    this.eq.forEach(q => q.t.xi.forEach(id => { if (id >= 0) { const p = J(id); p.en = Math.max(20, p.en - (.36 - p.at[1] * .0019) * [.85, 1, 1.22][q.t.pres - 1] * (p.pos === 0 ? .35 : q.ca[id] || 1)); } }));
     if (rnd() < .262 * (1 + (e.t.ment - 3) * .05)) this.ocasion(i, e, r);
     else if (rnd() < .035) { e.cor++; }
     if (rnd() < .27) this.falta(1 - i);
-    if (rnd() < .042) { const id = this.elige(e, (p, s) => s === 0 ? 0 : Math.pow(PESO[s][2], 2)); if (id >= 0) { e.fj = (e.fj || 0) + 1; this.evento('fj', i, { p: id }); } }
-    if (this.rev && rnd() < .0011) { const id = this.elige(e, (p, s) => PESO[s][2]); if (id >= 0) this.evento('varno', i, { p: id }); }
+    if (rnd() < .042) { const id = this.elige(e, (p, s, w) => s === 0 ? 0 : Math.pow(w[2], 2)); if (id >= 0) { e.fj = (e.fj || 0) + 1; this.evento('fj', i, { p: id }); } }
+    if (this.rev && rnd() < .0011) { const id = this.elige(e, (p, s, w) => w[2]); if (id >= 0) this.evento('varno', i, { p: id }); }
     this.eq.forEach((q, k) => { if (rnd() < .0046 * [.9, 1, 1.35][this.eq[1 - k].t.ent - 1] * (q.c === G.yo ? 1 - R.v('medi') * .08 : 1)) this.lesion(k); });
     this.eq.forEach((q, k) => { if (q.c !== G.yo || this.auto) this.banquillo(k); });
     if (this.mio >= 0) A.minuto(this);
@@ -594,13 +645,13 @@ class Partido {
     return this.ult;
   }
   ocasion(i, e, r) {
-    let id = this.elige(e, (p, s) => Math.pow(PESO[s][2], 1.5) * Math.exp((p.at[4] + p.at[7]) / 75) * (r.t.marc && p.id === e.est.id ? .5 : 1) * (A.tiene(p, 'tiro') ? 1.25 : A.tiene(p, 'socio') ? .85 : 1) + .25); if (id < 0) return;
+    let id = this.elige(e, (p, s, w) => Math.pow(w[2], 1.5) * Math.exp((p.at[4] + p.at[7]) / 75) * (r.t.marc && p.id === e.est.id ? .5 : 1) * (A.tiene(p, 'tiro') ? 1.25 : A.tiene(p, 'socio') ? .85 : 1) + .25); if (id < 0) return;
     const tipo = rnd() < .2 ? 'cabeza' : rnd() < .25 ? 'lejos' : rnd() < .12 ? 'falta' : 'area', bp = tipo === 'falta' ? this.lanza(e, 'fal') : tipo === 'cabeza' && rnd() < .4 ? this.lanza(e, 'cor') : null; if (bp && tipo === 'falta') id = bp.id;
     const p = J(id), por = r.t.xi[0];
-    let asis = rnd() < .72 ? this.elige(e, (q, s) => q.id === id || s === 0 ? 0 : (PESO[s][1] + PESO[s][2]) * Math.exp(q.at[6] / 22) * (A.tiene(q, 'socio') ? 1.3 : A.tiene(q, 'tiro') ? .8 : 1)) : -1; if (bp && tipo === 'cabeza' && bp.id !== id) asis = bp.id; if (asis === id) asis = -1;
+    let asis = rnd() < .72 ? this.elige(e, (q, s, w) => q.id === id || s === 0 ? 0 : (w[1] + w[2]) * Math.exp(q.at[6] / 22) * (A.tiene(q, 'socio') ? 1.3 : A.tiene(q, 'tiro') ? .8 : 1)) : -1; if (bp && tipo === 'cabeza' && bp.id !== id) asis = bp.id; if (asis === id) asis = -1;
     const fino = Math.exp(((p.at[4] + p.at[7]) / 2 - p.me) * .009), q = rnd();
     if (q < e.cal * fino * (bp ? bp.k : 1)) return this.gol(i, id, tipo === 'falta' ? -1 : asis, tipo);
-    if (rnd() < .0125) { const z = rnd(), otro = this.elige(e, (g, s) => g.id === id ? 0 : PESO[s][2]); e.fj = (e.fj || 0) + (z < .68); return this.evento('anulado', i, { p: id, p2: z < .3 ? otro : id, tipo, txt: z < .68 ? 'fuera de juego' : z < .88 ? 'falta previa' : 'mano', var: this.rev }); }
+    if (rnd() < .0125) { const z = rnd(), otro = this.elige(e, (g, s, w) => g.id === id ? 0 : w[2]); e.fj = (e.fj || 0) + (z < .68); return this.evento('anulado', i, { p: id, p2: z < .3 ? otro : id, tipo, txt: z < .68 ? 'fuera de juego' : z < .88 ? 'falta previa' : 'mano', var: this.rev }); }
     e.tiros++;
     if (q < .36) { e.pue++; if (por >= 0) this.nota(r, por, .07); this.evento('parada', i, { p: id, p2: por, tipo }); if (rnd() < .4) e.cor++; } else if (q < .385) this.evento('palo', i, { p: id, tipo }); else this.evento('fuera', i, { p: id, tipo });
   }
@@ -652,12 +703,12 @@ class Partido {
     else this.entra(i, k);
     this.calcula();
   }
-  entra(i, k) { const e = this.eq[i]; if (k < 0 || e.t.xi[k] >= 0) return; const s = FORM[e.t.f][k][0], d = e.t.sup.slice().sort((a, b) => nivel(J(b), s) - nivel(J(a), s))[0]; if (d !== undefined && e.cam < 5) this.cambio(i, -1, d, k); }
+  entra(i, k) { const e = this.eq[i]; if (k < 0 || e.t.xi[k] >= 0) return; const s = FORM[e.t.f][k], d = e.t.sup.slice().sort((a, b) => nivel(J(b), s) - nivel(J(a), s))[0]; if (d !== undefined && e.cam < 5) this.cambio(i, -1, d, k); }
   banquillo(k) {
     if (![58, 68, 76, 83].includes(this.min)) return;
     const e = this.eq[k], dif = e.g - this.eq[1 - k].g; e.t.ment = this.min < 68 ? e.t.ment : dif < 0 ? 4 : dif > 0 && this.min > 75 ? 2 : 3;
     let peor = -1, pv = 1;
-    e.t.xi.forEach((id, i) => { if (id < 0 || i === 0) return; const s = FORM[e.t.f][i][0], q = nivel(J(id), s); e.t.sup.forEach(x => { const v = nivel(J(x), s) - q; if (v > pv - 2.5 + (J(id).en > 70 ? 4 : 0)) { pv = v + 2.5; peor = [id, x]; } }); });
+    e.t.xi.forEach((id, i) => { if (id < 0 || i === 0) return; const s = FORM[e.t.f][i], q = nivel(J(id), s); e.t.sup.forEach(x => { const v = nivel(J(x), s) - q; if (v > pv - 2.5 + (J(id).en > 70 ? 4 : 0)) { pv = v + 2.5; peor = [id, x]; } }); });
     if (peor !== -1) this.cambio(k, peor[0], peor[1]);
   }
   final() {
@@ -685,7 +736,7 @@ class Partido {
       const gl = {}; this.ev.forEach(x => { if (x.t === 'gol' && x.i === i) gl[x.p] = (gl[x.p] || 0) + 1; });
       G.idx[e.c].forEach(id => {
         const p = J(id), g = gl[id] || 0; if (!e.jug.has(id)) return vive(p, 0, 0, dif, 0, undefined, comp.id);
-        const s = e.sit[id], n = lim(6 + dif * .5 + (e.not[id] || 0) + (rnd() - .5) * 1.4 + (this.eq[1 - i].g === 0 && LINEA[p.pos] < 2 ? .5 : 0) - (s === undefined ? 0 : (1 - factorPos(p, s)) * 4) + (e.jug.has(p.ami) ? .15 : 0) - (e.jug.has(p.roz) ? .35 : 0), 2, 10);
+        const s = e.sit[id], n = lim(6 + dif * .5 + (e.not[id] || 0) + (rnd() - .5) * 1.4 + (this.eq[1 - i].g === 0 && LINEA[p.pos] < 2 ? .5 : 0) - (s === undefined ? 0 : (1 - Math.min(1, e.fa[id] || 1)) * 4) + (e.jug.has(p.ami) ? .15 : 0) - (e.jug.has(p.roz) ? .35 : 0), 2, 10);
         e.not[id] = n; if (amis) return vive(p, 1, n, dif, g, s, comp.id); p.nt = (p.nt * p.pj + n) / (p.pj + 1); p.pj++; rendimiento(p, n, dif, e, g); vive(p, 1, n, dif, g, s, comp.id); if (e.c === G.yo) { if (p.pos === 0 && !this.eq[1 - i].g) p.pc = (p.pc || 0) + 1; V.miraMeta(p); }
       });
       if (i === this.mio) { e.goles = gl; e.sinTrofeo = amis; A.despues(this, dif, i === 0 && !this.neutral); }
@@ -1017,8 +1068,8 @@ function informe() {
 function consejos() {
   const c = C(G.yo), t = c.tac, m = miPartido(), cp = m ? m[1].id : c.l, o = [], vis = G.con && G.con.a === G.anyo ? G.con : (G.con = { a: G.anyo });
   const di = (e, k, x, b, f, ir) => { if (c.emp[e].niv > 0 && (vis[k] === undefined || vis[k] === G.sem || G.sem - vis[k] > 3) && !(vis.no || []).includes(k + G.sem)) o.push({ e, k, x, b, f, ir }); };
-  let mj = null; t.xi.forEach((id, i) => { if (id < 0) return; const s = FORM[t.f][i][0], p = J(id), q = nivel(p, s); G.idx[G.yo].forEach(z => { if (t.xi.includes(z) || !disponible(J(z), cp)) return; const d = nivel(J(z), s) - q; if (d > 2.5 && (!mj || d > mj[0])) mj = [d, i, id, z, s]; }); });
-  if (mj) { const [, i, a, b, s] = mj, p = J(a), q = J(b); di('segundo', 'once', `${p.n} ${p.en < 70 ? `está cansado (energía ${Math.round(p.en)})` : factorPos(p, s) < .95 ? `no es ${POS[s]}` : p.vi ? 'no tiene la cabeza en el partido' : 'no pasa por su mejor momento'}. ${q.n} rendiría más hoy.`, 'Cambiarlos', () => { t.xi[i] = b; const k = t.sup.indexOf(b); if (k >= 0) t.sup[k] = a; return `${q.n} entra por ${p.n}.`; }); }
+  let mj = null; t.xi.forEach((id, i) => { if (id < 0) return; const s = FORM[t.f][i], p = J(id), q = nivel(p, s); G.idx[G.yo].forEach(z => { if (t.xi.includes(z) || !disponible(J(z), cp)) return; const d = nivel(J(z), s) - q; if (d > 2.5 && (!mj || d > mj[0])) mj = [d, i, id, z, s]; }); });
+  if (mj) { const [, i, a, b, s] = mj, p = J(a), q = J(b); di('segundo', 'once', `${p.n} ${p.en < 70 ? `está cansado (energía ${Math.round(p.en)})` : factorPos(p, s) < .93 ? factorRol(p, s[0]) < .95 ? `no es ${POS[s[0]]}` : 'no está cómodo en ese sitio' : p.vi ? 'no tiene la cabeza en el partido' : 'no pasa por su mejor momento'}. ${q.n} rendiría más hoy.`, 'Cambiarlos', () => { t.xi[i] = b; const k = t.sup.indexOf(b); if (k >= 0) t.sup[k] = a; return `${q.n} entra por ${p.n}.`; }); }
   if (m) {
     const q = new Partido(m[0], m[1]), y = q.eq[0].c === G.yo ? 0 : 1, a = q.eq[y], b = q.eq[1 - y], gol = () => { q.lado(0); q.lado(1); const d = a.dom / (a.dom + b.dom), g = (e, k) => 90 * k * .262 * (1 + (e.t.ment - 3) * .05) * e.cal; return g(a, d) - g(b, 1 - d) - (a.t.pres === 3 ? .05 : a.t.pres === 1 ? -.03 : 0); };
     const v0 = gol(), est = J(b.est.id), X = { ment: { 1: 'Son mucho mejores. Hay que cerrarse atrás del todo.', 2: 'Son mejores que nosotros. Juntemos las líneas.', 3: 'Hoy conviene un partido equilibrado.', 4: b.t.ment < 3 ? 'Se van a encerrar. Hay que ir a por ellos.' : 'Podemos con ellos. Salgamos a ganar.', 5: 'No tienen con qué hacernos daño. Todos arriba.' }, est: { 0: 'Tenemos buen pie: hoy toca mover el balón.', 1: 'Mejor mezclar: ni solo toque ni solo contras.', 2: b.t.pres === 3 ? 'Van a presionar arriba y dejarán huecos. Contraataque.' : 'Los nuestros son rápidos. Hoy, contraataque.' }, marc: { 0: 'No tienen a nadie que marque diferencias. Mejor en zona.', 1: est ? `${est.n} es medio equipo. Le pondría un hombre encima.` : '' }, pres: { 1: 'Esperemos atrás y guardemos fuerzas.', 2: 'Tanta presión no compensa hoy.', 3: 'Apretemos arriba, que no salgan cómodos.' }, des: { 0: 'No presionan. Salgamos con el balón jugado desde atrás.', 1: 'Al despejar, según venga la jugada.', 2: b.t.pres === 3 ? 'Presionan muy arriba. Nada de florituras atrás: en largo.' : 'Hoy, balones largos al salir.' } };
@@ -1048,13 +1099,13 @@ function mejoras() {
   if (c.ofc && Object.keys(c.ofc).length) di(2, 99, 'tv', 'Firma la tele y la publicidad', 'Es dinero que está esperando tu firma. Lo fijo es seguro; el extra por victoria conviene si vas a ganar mucho.', 'Ver ofertas', null, 'sub:club:tv');
   const mal = t.xi.filter(i => i < 0 || !disponible(J(i), cp)).length; if (mal) di(2, 98, 'baja', `${mal} titular${mal > 1 ? 'es' : ''} sin poder jugar`, 'Hay bajas en el once.', 'Arreglarlo', () => { const a = alineaSuave(G.yo, cp); t.xi = a.xi; t.sup = a.sup; return 'Once arreglado.'; });
   if (c.caja < 0) { const v = pl.filter(p => !t.xi.includes(p.id) && p.ced === undefined).sort((a, b) => b.su - a.su)[0]; di(2, 97, 'rojo', 'Estás en números rojos', `La directiva pierde la paciencia cada semana. ${v ? `${v.n} no es titular y cobra ${eur(v.su)} al año: véndelo.` : 'Vende a alguien o pide un crédito.'}`, v ? 'Ver ficha' : 'Ver caja', null, v ? 'ficha:' + v.id : 'sub:club:caja'); }
-  const fu = t.xi.map((id, i) => [id, FORM[t.f][i][0]]).filter(([id, s]) => id >= 0 && factorPos(J(id), s) < .9); if (fu.length) { const [id, s] = fu[0]; di(2, 90, 'sitio', `${J(id).n} juega fuera de su sitio`, `Es ${POS[J(id).pos]} y lo tienes de ${POS[s]}: rinde al ${Math.round(factorPos(J(id), s) * 100)} %. Arrástralo en el campo a su zona o cámbialo.`, 'Ir al campo', null, 'tab98:equipo:campo'); }
+  const fu = t.xi.map((id, i) => [id, FORM[t.f][i], i]).filter(([id, s]) => id >= 0 && factorPos(J(id), s) < .9); if (fu.length) { const [id, s, i] = fu[0]; di(2, 90, 'sitio', `${J(id).n} juega fuera de su sitio`, `Es ${POS[J(id).pos]} y lo tienes de ${POS[s[0]]}: rinde al ${Math.round(factorPos(J(id), s) * 100)} %. ${sitio(t, i).x} Arrástralo en el campo o cámbialo.`, 'Ir al campo', null, 'tab98:equipo:campo'); }
   // otro dibujo
   { const q = f => { const a = alinea(G.yo, f, cp); return espera(lineas(a.xi, f), R.med); }, v0 = Math.max(q(t.f), espera(R.y, R.med)); let m = null; Object.keys(FORM).forEach(f => { if (f === t.f) return; const v = q(f) - v0; if (!m || v > m[0]) m = [v, f]; }); if (m && m[0] > .12) di(1, 70 + m[0] * 30, 'dib', `Prueba un ${m[1]}`, `Con los jugadores que tienes encaja mejor que tu ${nomDib(t)}: unos ${(m[0] * 38).toFixed(0)} goles más de diferencia por temporada.`, `Poner ${m[1]}`, () => { t.f = m[1]; const a = alinea(G.yo, t.f, cp); t.xi = a.xi; t.sup = a.sup; return `Ahora juegas con ${m[1]}.`; }); }
   // el puesto más flojo del once frente a la liga
   { const ref = {}; R.l.forEach(z => z.xi.forEach((id, i) => { if (id < 0) return; const s = FORM[z.f][i][0], k = s === 2 ? 1 : s === 8 ? 7 : s === 10 ? 9 : s; (ref[k] = ref[k] || []).push(J(id).me); })); const lin = {}; Object.keys(ref).forEach(k => { const x = LINEA[k]; lin[x] = (lin[x] || []).concat(ref[k]); });
-    const h = t.xi.map((id, i) => { if (id < 0) return null; const s = FORM[t.f][i][0], k = s === 2 ? 1 : s === 8 ? 7 : s === 10 ? 9 : s, l = ref[k] && ref[k].length > 4 ? ref[k] : lin[LINEA[s]] || [J(id).me], m = suma(l, x => x) / l.length; return { id, s, m, d: m - J(id).me * factorPos(J(id), s) }; }).filter(Boolean).sort((a, b) => b.d - a.d);
-    h.slice(0, 2).forEach((x, n) => { if (n && x.d < 1.5) return; const p = J(x.id), me = Math.round(p.me * factorPos(p, x.s)), can = G.juv.map(J).filter(q => q.pos === x.s && q.me > me)[0], l = busca({ pos: x.s }).filter(q => q.me >= me + 2 && q.ced === undefined && (q.c < 0 || valor(q) * 1.1 <= c.caja) && !interes(q)).map(q => [q, q.me - (q.c < 0 ? 0 : valor(q) / Math.max(1, c.caja) * 4) - Math.max(0, edad(q) - 30)]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q[0]);
+    const h = t.xi.map((id, i) => { if (id < 0) return null; const hu = FORM[t.f][i], s = hu[0], k = s === 2 ? 1 : s === 8 ? 7 : s === 10 ? 9 : s, l = ref[k] && ref[k].length > 4 ? ref[k] : lin[LINEA[s]] || [J(id).me], m = suma(l, x => x) / l.length; return { id, s, hu, m, d: m - J(id).me * factorPos(J(id), hu) }; }).filter(Boolean).sort((a, b) => b.d - a.d);
+    h.slice(0, 2).forEach((x, n) => { if (n && x.d < 1.5) return; const p = J(x.id), me = Math.round(p.me * factorPos(p, x.hu)), can = G.juv.map(J).filter(q => q.pos === x.s && q.me > me)[0], l = busca({ pos: x.s }).filter(q => q.me >= me + 2 && q.ced === undefined && (q.c < 0 || valor(q) * 1.1 <= c.caja) && !interes(q)).map(q => [q, q.me - (q.c < 0 ? 0 : valor(q) / Math.max(1, c.caja) * 4) - Math.max(0, edad(q) - 30)]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q[0]);
       di(x.d > 3 ? 2 : 1, 60 + x.d * 4 - n * 6, 'puesto' + x.s, `${n ? 'También flojea' : 'Tu punto más flojo'}: ${POS[x.s]}`, `${p.n} da ${me} ahí y la media de la liga es ${x.m.toFixed(0)}. ${can ? `En la cantera tienes a ${can.n} (${can.me}).` : l.length ? `A tu alcance: ${l.map(q => `${q.n} (${q.me}, ${q.c < 0 ? 'libre' : eur(valor(q))})`).join(', ')}.` : 'Ahora no hay nadie mejor que puedas pagar: vende antes o búscalo cedido.'}${abierto || can ? '' : ' El mercado está cerrado: síguelos hasta que abra; los libres sí pueden venir ya.'}`, can ? 'Ver canterano' : 'Buscar', null, can ? 'ficha:' + can.id : 'candi:' + x.s); }); }
   const cans = t.xi.filter(i => i >= 0 && J(i).en < 62).length; if (cans > 2) di(1, 78, 'cans', `${cans} titulares cansados`, 'Con poca energía rinden menos y se lesionan más. Da descanso a dos o tres o baja la intensidad.', c.ent.int ? 'Entrenar suave' : 'Ver once', c.ent.int ? () => { c.ent.int = 0; return 'Entrenamiento suave.'; } : null, 'sub:equipo:once');
   if (c.ult11 && cohesion(G.yo) < 45) di(1, 66, 'coh', 'El equipo no se conoce', `La compenetración es de ${Math.round(cohesion(G.yo))}. Repite once: sube 6 puntos por partido y baja si cambias a más de dos.`, 'Repetir once', () => { const a = alineaSuave(G.yo, cp); t.xi = a.xi; t.sup = a.sup; return `${a.n} cambios sobre el último once.`; });
@@ -1087,7 +1138,7 @@ function analiza(p) {
     if (ba < -2.5) di(4.5 - ba * .3, `Os costó crear peligro (ataque ${n1(a.l[2])} contra defensa ${n1(b.l[0])}).`, 'Hace falta gol: busca un delantero o entrena el ataque.');
     if (a.por < b.por - 7) di(5, `Su portero es mucho mejor (${n1(b.por)} contra ${n1(a.por)}).`, 'Un buen portero sale más barato que un buen delantero.');
     const k = a.t.xi.filter(i => i >= 0 && J(i).en < 55 && J(i).pos).length; if (k > 3) di(6 + k * .3, `${k} jugadores acabaron sin fuerzas.`, 'Haz cambios hacia el minuto 60, rota o entrena más suave.');
-    const f = Object.keys(a.sit).map(Number).filter(i => a.jug.has(i) && factorPos(J(i), a.sit[i]) < .9); if (f.length) di(8, `${J(f[0]).n} jugó de ${POS[a.sit[f[0]]]}, que no es lo suyo.`, 'Colócalo en su zona en la pantalla «Campo», o entrénale ese puesto.');
+    const f = Object.keys(a.sit).map(Number).filter(i => a.jug.has(i) && (a.fa[i] || 1) < .9); if (f.length) di(8, `${J(f[0]).n} jugó de ${POS[a.sit[f[0]]]} y rindió al ${Math.round(a.fa[f[0]] * 100)} %.`, 'Colócalo en su zona en la pantalla «Campo», o entrénale ese puesto.');
     if (el1.id >= 0 && b.goles && b.goles[el1.id] && el1.sob > 2 && !a.t.marc) di(7.5, `${J(el1.id).n}, su estrella, os marcó.`, 'La próxima vez, marcaje al hombre.');
     if (a.coh < 40) di(5.5, `El equipo no se conoce (compenetración ${Math.round(a.coh)}).`, 'Repite once unas jornadas: con «Automática» cambias a dos como mucho.');
     if (a.t.est === 0 && b.t.pres === 3) di(4, 'Quisisteis tocar y ellos presionaban arriba.', 'Contra la presión alta va mejor la contra y despejar en largo.');
@@ -1170,6 +1221,6 @@ function cambiaClub(id) { const v = C(G.yo); if (v.tac.f === 'Propia') v.tac = t
 const A = creaAlma({ G: () => G, J, C, rnd, pick, lim, redondea, edad, animo, recuerda, noticia, plantilla, caracter, disponible, sueldoRef, rango, POS, LINEA, el, del, al, gasto, v: k => R.v(k) });
 const R = creaRetos({ G: () => G, J, C, L, rnd, pick, lim, ri, edad, animo, recuerda, noticia, plantilla, ingreso, redondea, eur, LINEA, A, el, disponible, rango, puesto, fichas });
 const V = creaVida({ A, idea: () => idea(), G: () => G, J, C, L, DATA, POS, LINEA, rnd, pick, lim, ri, redondea, eur, edad, animo, recuerda, noticia, plantilla, caracter, disponible, sueldoRef, rango, nivLiga, PLAZAS, gasto, ingreso, sube, FOCOS, fechaDe });
-const API = { V, A, R, tasa, ZONAS, puestoDe, mueveSitio, nomDib, DIF, dif, carteles, juegaTorneo, plazas, enTrabajo, especial, mejoras, analiza, rangoLineas, espera, perfil, plan, estrella, alineaSuave, PAPEL, primaFic, valeInc, iguala, rico, PRIMAS, efPrima, costePrima, CLAUS, rebaja, costeExtras, pideSu, costeCesion, encarga, consejos, sigueConsejo, reserva, capitan, finiquito, el, El, del, al, DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; g.jug.forEach(p => { if (p && p.san && !p.sa) p.sa = { L: p.san }; if (p && p.am && !p.ta) p.ta = { L: p.am }; }); if ((G.pv || 0) < 2) { G.pv = 2; g.jug.forEach(p => { if (p && p.cl && p.cl < valor(p) * 1.2) p.cl = redondea(valor(p) * 1.5); }); } if (G.yo >= 0) V.arranca(); }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, factorBase, caracter, recuerdos, piensa, charla, hablado, listo, corte, bajaFilial, PLANES, MAXJUV, EDJUV, APRENDE, alinea, recoloca, dorsal, sancion, apercibido, norma, ambito, semanas, LESIONES, castigo, lineas, cohesion, cambiosOnce, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, dobles, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
+const API = { V, A, R, tasa, puestoDe, mueveSitio, sitio, prueba, avisosDib, mejorSitio, ajusta, estorbo, ideales, mejorRol, aporta, SITIO, nomDib, DIF, dif, carteles, juegaTorneo, plazas, enTrabajo, especial, mejoras, analiza, rangoLineas, espera, perfil, plan, estrella, alineaSuave, PAPEL, primaFic, valeInc, iguala, rico, PRIMAS, efPrima, costePrima, CLAUS, rebaja, costeExtras, pideSu, costeCesion, encarga, consejos, sigueConsejo, reserva, capitan, finiquito, el, El, del, al, DATA, POS, ATR, LINEA, FORM, FOCOS, EMPLEADOS, GRADAS, SERV, MERCH, DESTINOS, BAJAN, SUBEN, PLAZAS, FIN, Partido, nueva, asume, carga: g => { G = g; semilla = (Date.now() ^ g.jug.length) >>> 0; g.jug.forEach(p => { if (p && p.san && !p.sa) p.sa = { L: p.san }; if (p && p.am && !p.ta) p.ta = { L: p.am }; }); if ((G.pv || 0) < 2) { G.pv = 2; g.jug.forEach(p => { if (p && p.cl && p.cl < valor(p) * 1.2) p.cl = redondea(valor(p) * 1.5); }); } if (G.yo >= 0) V.arranca(); }, get G() { return G; }, J, C, L, edad, fechaDe, valor, sueldoRef, plantilla, disponible, fuerzaClub, nivel, factorPos, factorBase, caracter, recuerdos, piensa, charla, hablado, listo, corte, bajaFilial, PLANES, MAXJUV, EDJUV, APRENDE, alinea, recoloca, dorsal, sancion, apercibido, norma, ambito, semanas, LESIONES, castigo, lineas, cohesion, cambiosOnce, puntosXI, tvBase, nombreAzar, repasaAlineacion, tacticaIA, ordena, puesto, miPartido, proximo, partidosDe, mercado, juegaJornada, noticia, sueldoEmp, costeServ, costeGrada, amplia, mejora, demanda, compraStock, maxCredito, credito, devuelve, firma, precioRef, fichas, capta, promociona, descartaJuv, rango, ofrece, exige, interes, contrata, pideCesion, libera, respondeOferta, busca, eur, setPesetas, cierraTemporada, dobles, ofertasManager, ofertasIniciales, cambiaClub, nivLiga, rnd, ri, pick, lim, objetivo };
 if (typeof module !== 'undefined') module.exports = API; else root.Core = API;
 })(typeof window !== 'undefined' ? window : globalThis);

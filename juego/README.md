@@ -1,9 +1,11 @@
-# Liga de las Estrellas 26/27
+# PC FURGOL
 
 Mánager de fútbol para Android inspirado en los clásicos españoles de los 90. Funciona sin internet y sin permisos.
 
-**Instalar:** copia `LigaDeLasEstrellas.apk` al móvil, ábrelo y permite «instalar apps desconocidas».
-También se juega en el ordenador abriendo `www/index.html`.
+**En el móvil:** copia `PC-FURGOL.apk`, ábrelo y permite «instalar apps desconocidas». Se instala encima de la versión anterior sin perder las partidas.
+
+**En el ordenador:** `python3 tools/pc.py` crea `PC-FURGOL.html`, un solo archivo con todo dentro. Se abre con doble clic en Chrome o Edge.
+Las partidas se guardan en el navegador. También se puede abrir `www/index.html` directamente.
 
 | Carpeta | Contenido |
 |---|---|
@@ -13,6 +15,7 @@ También se juega en el ordenador abriendo `www/index.html`.
 | `tools/build_data.py`, `clubes.txt` | Python: crea la base de datos; nombres, colores y estadios editables |
 | `www/escudos/` | Escudos por índice de club (104×120 px) |
 | `android/compilar.sh` | Genera el APK sin Android Studio |
+| `tools/pc.py` | Genera la versión de ordenador en un solo archivo |
 | `tests/` | `node tests/sim.js` (temporadas completas), `node tests/ui.js`, `node tests/ui_pro.js` |
 
 ## Datos
@@ -43,6 +46,16 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 - `node tests/normas.js` comprueba sanciones y calendario; `node tests/partido.js`, los avisos en directo.
 
 Terceros: three.js y las banderas de flag-icons (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
+
+## Novedades de la versión 6.0
+
+- **Nuevo nombre e icono:** PC FURGOL.
+- **Cada punto del campo cuenta:** en Equipo → Campo, al tocar a un jugador sale su mapa (verde, le favorece; rojo, le perjudica) y una ★ en su mejor sitio.
+  Se mueve arrastrándolo o con las flechas, y se ve al momento qué gana y qué pierde el equipo. Dos jugadores muy juntos se estorban, y se pagan las bandas vacías y jugar con un solo central.
+- **Mi música** (portada): se añaden canciones propias y se elige si suenan siempre, en los menús o en los partidos. Se guardan solo en el aparato.
+- **En el ordenador:** pantalla ancha a dos columnas, teclado (Intro o espacio, flechas, Esc, 1 a 5, F para pantalla completa) y arrastrar canciones o partidas a la ventana.
+- **Llevar la partida de un aparato a otro:** botón ⇩ en «Cargar partida» y «Traer partida» en el otro.
+- **Arreglado:** el panel «Fuerza del equipo» salía aplastado, y el juego se atascaba si un veterano proponía una idea y se cambiaba la táctica antes de hablar con él.
 
 ## Novedades de la versión 5.1
 

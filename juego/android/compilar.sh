@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
-SAL=../LigaDeLasEstrellas.apk
+SAL=../PC-FURGOL.apk
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/clases" "$T/assets"
 cp -r ../www "$T/assets/www"
