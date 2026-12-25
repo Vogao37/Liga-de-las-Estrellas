@@ -1,4 +1,4 @@
-/* Pantallas del lado humano (cómo se siente cada uno, prensa, charlas) y de la carrera del mánager (misiones, álbum, logros, penaltis).
+/* Pantallas del lado humano (cómo se siente cada uno, prensa, charlas) y de la carrera del mánager (misiones, logros, penaltis).
    Recibe de ui.js las piezas comunes y devuelve trozos de HTML y las acciones de sus botones. */
 (function (root) {
 'use strict';
@@ -26,17 +26,16 @@ const Carrera = x => {
   const ruedaH = () => { const r = A.rueda(); return r ? `<div class="p mt" id="rued"><h3><span>Rueda de prensa</span><span>${esc(r.d)}</span></h3><div>${r.p ? `<div class="fila">${foto(r.p, 40)}<p class="x pien">«${esc(r.q)}»</p></div>` : `<p class="pien">«${esc(r.q)}»</p>`}${r.ops.map((o, i) => btn('declara:' + i, esc(o), 'w mt s')).join('')}</div></div>` : ''; };
   const nivelH = () => { const r = R.R(); return `<div class="fila"><b class="niv">${r.nv}</b><span class="x"><small>Nivel de mánager · ${Math.round(r.xp)} de ${R.falta(r.nv)} exp.</small><span class="prg" style="display:block"><i style="width:${r.xp / R.falta(r.nv) * 100}%"></i></span></span></div>`; };
   const elegirH = () => { const o = R.ofrece(), r = R.R(); return o.length ? `<div class="p mt" id="vent"><h3><span>Elige una ventaja</span><span>${r.pts}</span></h3><div>${o.map(k => `<button class="b w mt s" data-a="ventaja:${k}">${R.VENT[k][0]} ${'●'.repeat(R.v(k) + 1)}${'○'.repeat(R.VENT[k][2] - R.v(k) - 1)}<br><small>${R.VENT[k][1]}</small></button>`).join('')}</div></div>` : ''; };
-  function premiosH() { const l = R.recoge(), r = R.R(); return `<div class="p mt" id="premi"><h3>Tu carrera</h3><div>${nivelH()}${l.map(a => `<div class="pre pr-${a.k}"><b>${esc(a.t)}</b><small>${esc(a.x)}</small></div>`).join('')}<div class="fila mt">${r.sob ? btn('sobre', `Abrir sobre de cromos (${r.sob})`, 'o x s') : ''}${btn('carrera', 'Misiones y logros', 'x s')}</div></div></div>${elegirH()}`; }
+  function premiosH() { const l = R.recoge(); return `<div class="p mt" id="premi"><h3>Tu carrera</h3><div>${nivelH()}${l.map(a => `<div class="pre pr-${a.k}"><b>${esc(a.t)}</b><small>${esc(a.x)}</small></div>`).join('')}<div class="fila mt">${btn('carrera', 'Misiones y logros', 'x s')}</div></div></div>${elegirH()}`; }
 
   /* ---------- la carrera ---------- */
-  const TABS = [['mis', 'Misiones'], ['alb', 'Álbum'], ['log', 'Logros'], ['rec', 'Récords']]; let pag = 0;
+  const TABS = [['mis', 'Misiones'], ['log', 'Logros'], ['rec', 'Récords']];
   function vCarrera(sub) {
-    const G = K.G, r = R.R(), v = sub.carrera || 'mis'; let h = tabs('carrera', TABS, v); const ms = R.misiones();
+    const r = R.R(), v = TABS.some(z => z[0] === sub.carrera) ? sub.carrera : 'mis'; let h = tabs('carrera', TABS, v); const ms = R.misiones();
     if (v === 'mis') {
-      h += panel('Mánager', nivelH() + `<p class="pq gr mt">Ganas experiencia con cada partido, misión y logro. Cada nivel da una ventaja y un sobre.</p>`) + elegirH();
-      h += panel('Misiones', ms.map(m => `<div class="mis"><div class="fila"><b class="x">${esc(m.x)}</b><span class="or">${m.h}/${m.n}</span></div><span class="prg" style="display:block"><i style="width:${m.h / m.n * 100}%"></i></span><div class="fila sep"><small>${m.q > 0 ? `Te queda${m.q > 1 ? 'n' : ''} ${m.q} partido${m.q > 1 ? 's' : ''}` : ''} · 25 exp., un sobre y dinero</small>${btn('otramis:' + m.k, 'Cambiar', 's')}</div></div>`).join('')) + (Object.keys(r.v).length ? panel('Tus ventajas', Object.entries(r.v).map(([k, n]) => `<div class="cal"><span class="x"><b>${R.VENT[k][0]}</b><br><small>${R.VENT[k][1]}</small></span><b class="or">${'●'.repeat(n)}${'○'.repeat(R.VENT[k][2] - n)}</b></div>`).join(''), 'nx') : '');
-    } else if (v === 'alb') h += albumH();
-    else if (v === 'log') { const l = Object.entries(R.LOG), n = Object.keys(r.lo).length; h += panel('Logros', l.sort((a, b) => !!r.lo[b[0]] - !!r.lo[a[0]]).map(([k, [t, d]]) => `<div class="cal log ${r.lo[k] ? 'si' : ''}"><i>${r.lo[k] ? '★' : '☆'}</i><span class="x"><b>${esc(t)}</b><br><small>${esc(d)}</small></span>${r.lo[k] ? `<small>${String(r.lo[k][0]).slice(2)}/${String(r.lo[k][0] + 1).slice(2)}</small>` : ''}</div>`).join(''), 'nx', `${n} de ${l.length}`); }
+      h += panel('Mánager', nivelH() + `<p class="pq gr mt">Ganas experiencia con cada partido, misión y logro. Cada nivel da una ventaja.</p>`) + elegirH();
+      h += panel('Misiones', ms.map(m => `<div class="mis"><div class="fila"><b class="x">${esc(m.x)}</b><span class="or">${m.h}/${m.n}</span></div><span class="prg" style="display:block"><i style="width:${m.h / m.n * 100}%"></i></span><div class="fila sep"><small>${m.q > 0 ? `Te queda${m.q > 1 ? 'n' : ''} ${m.q} partido${m.q > 1 ? 's' : ''}` : ''} · 25 exp. y dinero</small>${btn('otramis:' + m.k, 'Cambiar', 's')}</div></div>`).join('')) + (Object.keys(r.v).length ? panel('Tus ventajas', Object.entries(r.v).map(([k, n]) => `<div class="cal"><span class="x"><b>${R.VENT[k][0]}</b><br><small>${R.VENT[k][1]}</small></span><b class="or">${'●'.repeat(n)}${'○'.repeat(R.VENT[k][2] - n)}</b></div>`).join(''), 'nx') : '');
+    } else if (v === 'log') { const l = Object.entries(R.LOG), n = Object.keys(r.lo).length; h += panel('Logros', l.sort((a, b) => !!r.lo[b[0]] - !!r.lo[a[0]]).map(([k, [t, d]]) => `<div class="cal log ${r.lo[k] ? 'si' : ''}"><i>${r.lo[k] ? '★' : '☆'}</i><span class="x"><b>${esc(t)}</b><br><small>${esc(d)}</small></span>${r.lo[k] ? `<small>${String(r.lo[k][0]).slice(2)}/${String(r.lo[k][0] + 1).slice(2)}</small>` : ''}</div>`).join(''), 'nx', `${n} de ${l.length}`); }
     else {
       const f = (n, k) => r.rec[k] ? `<div class="cal"><span class="x"><small>${n}</small><br><b>${esc(r.rec[k][1])}</b></span></div>` : '', go = R.goleadores();
       h += panel('Tus números', `<div class="cal"><span class="x">Partidos dirigidos</span><b>${r.n}</b></div><div class="cal"><span class="x">Victorias</span><b>${r.vic}</b></div>${f('Mayor victoria', 'gol')}${f('Peor derrota', 'der')}${f('Mejor racha sin perder', 'inv')}${f('Mejor racha ganando', 'ser')}`, 'nx');
@@ -44,14 +43,6 @@ const Carrera = x => {
     }
     return h;
   }
-  const cromo = (k, cls) => { const a = R.album(), i = a.l[k], n = a.t[k], cl = i < 0, c = cl ? C(-i - 1) : null, p = cl ? null : J(i); return `<div class="cro ${n || cls ? '' : 'no'} ${cl ? 'esc98' : p && p.me > 84 ? 'oro' : ''} ${cls || ''}"${n && p && !cls ? ` data-a="ficha:${i}"` : ''}><span class="im">${cl ? escudo(c, 50) : n || cls ? p ? foto(p, 74) : '' : `<em>${k + 1}</em>`}</span><b class="el">${esc(cl ? a.nom[k] : corto(a.nom[k]))}</b>${p ? `<u>${n || cls ? p.me : '?'}</u>` : ''}${n > 1 && !cls ? `<s>×${n}</s>` : ''}</div>`; };
-  function albumH() {
-    const a = R.album(), P = R.paginas(), r = R.R(), t = a.t.filter(Boolean).length; pag = Math.max(0, Math.min(P.length - 1, pag)); const p = P[pag], q = R.repes(); let c = ''; for (let i = 0; i < p.n0; i++) c += cromo(p.de + i);
-    return panel('Álbum ' + String(a.a).slice(2) + '/' + String(a.a + 1).slice(2), `<div class="fila"><span class="x"><small>${t} de ${a.l.length} cromos · ${q} repetido${q === 1 ? '' : 's'}</small><span class="prg" style="display:block"><i style="width:${t / a.l.length * 100}%"></i></span></span></div><div class="fila mt">${btn('sobre', r.sob ? `Abrir sobre (${r.sob})` : 'No te quedan sobres', 'o x s', !r.sob)}${btn('cambiacr', `Cambiar ${R.CAMBIO} repetidos por uno que falta`, 'x s', q < R.CAMBIO || t === a.l.length)}</div><p class="pq gr mt">Un sobre por cada victoria, misión, logro y nivel, y otro al entrar cada día. Llenar una página da dinero.</p>`)
-      + `<div class="fila sep" style="margin-bottom:8px">${btn('pagal:-1', '◀', 's')}<b class="c x el">${esc(p.n)}<br><small class="gr">${p.t} de ${p.n0}</small></b>${btn('pagal:1', '▶', 's')}</div><div class="alb98">${c}</div>`;
-  }
-  function pSobre(o, t) { abre(t || 'Sobre de cromos', `<div class="alb98 sob">${o.c.map(([k, nu], i) => cromo(k, 'gira').replace('class="cro', `style="animation-delay:${i * .16}s" class="${nu ? 'nue ' : ''}cro`)).join('')}</div>${o.x.map(z => `<div class="pre pr-niv"><b>${esc(z)}</b></div>`).join('')}<p class="c pq mt">${o.c.filter(z => z[1]).length ? `${o.c.filter(z => z[1]).length} nuevo${o.c.filter(z => z[1]).length > 1 ? 's' : ''}` : 'Todos repetidos: guárdalos para cambiarlos'}</p><div class="fila mt">${R.R().sob ? btn('sobre', `Abrir otro (${R.R().sob})`, 'o x') : ''}${btn('album', 'Ver el álbum', 'x')}</div>`); }
-
   /* ---------- once de la jornada ---------- */
   function onceH() {
     const G = K.G, o = G.once, m = G.jmes; if (!o) return '<p class="c gr" style="padding:14px">Se publica cuando acaba cada jornada de tu liga.</p>'; const l = o.l.filter(q => J(q[0])), li = p => K.LINEA[p.pos], q = [l.filter(z => li(J(z[0])) === 3), l.filter(z => li(J(z[0])) === 2), l.filter(z => li(J(z[0])) === 1).sort((a, b) => ({ 2: 0, 3: 1, 1: 3 }[J(a[0]).pos] - { 2: 0, 3: 1, 1: 3 }[J(b[0]).pos])), l.filter(z => !li(J(z[0])))];
@@ -81,8 +72,7 @@ const Carrera = x => {
   }
 
   const acc = {
-    carrera: s => { if (vivo()) return; cierra(); x.ir('carrera', { carrera: typeof s === 'string' && s ? s : 'mis' }); }, album: () => acc.carrera('alb'), pagal: d => { const n = R.paginas().length; pag = (pag + +d + n) % n; x.pinta(); },
-    sobre: () => { const o = R.abre(); if (!o) return aviso('No te quedan sobres. Gana partidos y misiones para conseguir más.', 1); root.Sonido.suena('caja'); const p = R.paginas().findIndex(q => o.c.some(([k, nu]) => nu && k >= q.de && k < q.de + q.n0)); if (p >= 0) pag = p; x.pinta(); pSobre(o); x.guarda(); }, cambiacr: () => { const o = R.cambia(); if (!o) return; x.pinta(); pSobre(o, 'Cromo cambiado'); x.guarda(); },
+    carrera: s => { if (vivo()) return; cierra(); x.ir('carrera', { carrera: typeof s === 'string' && s ? s : 'mis' }); },
     ventaja: k => { if (!R.ofrece().includes(k)) return; R.elige(k); aviso('Nueva ventaja: ' + R.VENT[k][0]); root.Sonido.suena('caja'); const d = $('#vent'); if (d && d.closest('#modal')) d.outerHTML = elegirH(); else x.pinta(); x.guarda(); }, otramis: k => { const e = R.cambiaMision(k); if (e) return aviso(e, 1); x.pinta(); },
     declara: i => { const r = A.responde(+i), d = $('#rued'); if (d) d.innerHTML = `<h3><span>Rueda de prensa</span></h3><div><p>${esc(r.x)}</p>${cambios(r.emo)}</div>`; x.guarda(); },
     grita: k => { const v = vivo(); if (!v) return; const o = A.grita(v.p, k), t = []; if (o.sube.length) t.push(`<b class="ve">▲ Se vienen arriba:</b> ${esc(nomL(o.sube))}.`); if (o.baja.length) t.push(`<b class="ro">▼ Les sienta mal:</b> ${esc(nomL(o.baja))}.`); if (o.nada) t.push('Les has gritado hace nada: casi ni te oyen.'); else if (!t.length) t.push('Te escuchan, pero siguen igual.'); v.dicho = t.join('<br>'); x.pausa(); },

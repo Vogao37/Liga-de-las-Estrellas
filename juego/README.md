@@ -47,6 +47,10 @@ La firma `android/debug.keystore` es de pruebas y su contraseña es pública; si
 
 Terceros: three.js y las banderas de flag-icons (licencia MIT) y la fuente Michroma (OFL, `www/fonts/OFL-michroma.txt`).
 
+## Novedades de la versión 6.1
+
+- Fuera los sobres de cromos y el álbum. Misiones, niveles, logros y récords siguen igual.
+
 ## Novedades de la versión 6.0
 
 - **Nuevo nombre e icono:** PC FURGOL.
@@ -67,7 +71,7 @@ Terceros: three.js y las banderas de flag-icons (licencia MIT) y la fuente Michr
 - **Jugadores con alma** (`www/js/alma.js`): cada uno tiene dos rasgos, confianza, relación con la grada y con la prensa, y siete motivos que explican cómo está («Cómo se siente» en su ficha). Le afectan los minutos, quedarse fuera de la lista, los pitos y ovaciones, los titulares, las promesas, los compañeros y el contrato, y eso cambia su nota, su forma y lo que decide (renovar, pedir irse, dejar correr el contrato). Son reglas del motor, no un modelo de lenguaje, y los rasgos y titulares son inventados.
 - **Prensa y rueda de prensa:** crónica con nota y titular tras cada partido, y preguntas con tres respuestas que mueven al vestuario, a la grada y al señalado.
 - **Desde la banda:** gritos en la pausa; penaltis a favor y en contra, y tandas, tocando el lado de la portería. Si repites lado, los porteros lo aprenden.
-- **Carrera del mánager** (`www/js/retos.js`, pantallas en `carrera.js`): nivel y ventajas, tres misiones a la vez, 35 logros, récords, once de la jornada, jugador del mes, Balón de Oro y álbum de 204 cromos con sobres. No hay compras.
+- **Carrera del mánager** (`www/js/retos.js`, pantallas en `carrera.js`): nivel y ventajas, tres misiones a la vez, logros, récords, once de la jornada, jugador del mes y Balón de Oro. No hay compras.
 - **Precios de Transfermarkt** (`tools/valores_tm.py` baja los datos y `tools/precios.py` genera `precios.js`): valores del 19-11-2026 en las cinco grandes ligas ([minmaxxxer en Hugging Face](https://huggingface.co/datasets/minmaxxxer/transfermarkt-player-market-values-2026-11), CC BY 4.0), de junio de 2026 en el resto (`dcaribou/transfermarkt-datasets`) y de diciembre de 2026, publicados en prensa, para algunas estrellas. Donde no hay dato reciente se pone al día el de 2025 (`salimt/football-datasets`) o se estima por media, edad y liga. Los clubes piden cerca de ese precio, y en junio la directiva se queda la mitad del beneficio que no inviertas.
 - **Caras** para quien no tiene foto (`tools/rostros.py` monta `www/rostros/`): hechas con IA (StyleGAN2 de NVIDIA, pesos de uso no comercial). Son personas que no existen, no retratos. El aspecto se elige por país y nombre y puede no coincidir con el real; en la ficha se cambia por otra o por una foto propia. Los dibujos de `caras.js` quedan de repuesto.
 
