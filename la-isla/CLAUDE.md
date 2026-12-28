@@ -1,0 +1,55 @@
+# La Isla
+
+Juego 3D de mundo abierto en San Fernando y Cádiz, original (sin marcas ni recursos de GTA), para un Samsung S24. Uso personal.
+El usuario sabe algo de Python: explicaciones cortas. Todo en español (código, comentarios y textos).
+
+## Estado
+
+- [x] **Fase 1**: Calle Real y alrededores (2,5 × 1,5 km): mapa real, andar, robar un coche y conducir.
+- [ ] Fase 2: San Fernando completo (costa, nadar, puentes elevados).
+- [ ] Fase 3: CA-33 y Cádiz.
+- [ ] Fase 4: tráfico, peatones, policía, armas y motos.
+- [ ] Fase 5: misiones, GPS, día/noche, viento, radio y sonido.
+- [ ] Fase 6: fachadas, monumentos (lista en el encargo) y rendimiento.
+
+Al acabar cada fase: probar, commit, push y explicar cómo probarla en el móvil. **Parar y esperar** al usuario.
+
+## Órdenes
+
+```
+pip install -r tools/mapa/requirements.txt
+python tools/mapa/descargar.py     # OSM + Catastro + PNOA → datos/crudo (no va a git)
+python tools/mapa/procesar.py      # → public/mapa/*.json y DUDAS.md (~80 s)
+python tools/mapa/verificar.py     # → verificacion/, PUNTOS_CONTROL.md y public/mapa/puntos.json
+npm install && npm run dev         # desarrollo
+npm run build && npm run probar    # compila en jugar/ y pasa las pruebas en tamaño S24
+```
+
+## Mapa
+
+- Ampliar la zona = cambiar `ZONA` en `tools/mapa/config.py` (múltiplos de 250 m) y repetir los tres pasos.
+- Coordenadas: metros locales, origen en la Plaza del Rey, proyección propia (error de escala despreciable). En Three.js: x = este, z = −norte; ángulos antihorarios desde el este.
+- **No inventar calles.** Lo que falte va a `DUDAS.md`: la parte fija se edita en `tools/mapa/dudas_fijas.md`; el resto lo escribe `procesar.py`.
+- No usar datos ni imágenes de Google Maps (solo enlaces para que el usuario compare).
+- Catastro: la web de descargas corta la conexión desde la nube; se usa el WFS `ovc.catastro.meh.es`. Overpass tampoco responde; se usa la API de OSM (máx. 50.000 nodos por petición).
+- Hosts necesarios en el entorno: `api.openstreetmap.org`, `ovc.catastro.meh.es`, `www.ign.es`.
+- El IGN falla con algún recorte de 500 m: `descargar.py` lo pide en cuatro.
+- Recintos militares: tapia y volúmenes genéricos, sin calles interiores ni acceso.
+- La ortofoto solo sirve para verificar; no va dentro del juego.
+
+## Código (`src/`)
+
+- `main.ts` bucle, cámara, modos a pie/coche, menús · `mundo.ts` zonas de 250 m · `coches.ts` modelos, flota y conducción · `jugador.ts` · `entorno.ts` cielo, sol y árboles · `mapa.ts` minimapa y mapa · `entrada.ts` táctil/teclado · `texturas.ts` · `ajustes.ts` calidad y guardado.
+- Cada zona es **una sola malla** con un material: las texturas van en un `DataArrayTexture` y el atributo `capa` elige cuál.
+- Terreno plano: calzada a 0 m y aceras a 0,12 m. Física sin gravedad; cada objeto pone su altura con `terreno.altura()`.
+- Los edificios son huecos en la física (solo paredes): nunca colocar a nadie sin comprobar que está en una calle.
+- Coches aparcados por instancias; con detalle a menos de 45 m y con física a menos de 55 m.
+- Calidad automática: regula la nitidez según los fps y, si no basta, quita las sombras.
+- Con el móvil en vertical el juego se gira por CSS; usar siempre `local(e)` para las coordenadas del dedo.
+- `window.__isla` es solo para las pruebas (`tools/probar.mjs`).
+
+## Decisiones
+
+- Vive en `la-isla/`, separado de la web de la liga (`index.html` de la raíz, **no tocar**). El repositorio es público.
+- `jugar/` es la versión compilada y se sube a git a propósito, para poder publicarla en GitHub Pages sin instalar nada. Recompilar solo al cerrar una fase.
+- No había código de «Gaviota» ni carpeta `/fotos` en el repositorio.

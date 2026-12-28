@@ -1,0 +1,7 @@
+shapely>=2.1
+pyproj>=3.7
+numpy
+pillow
+lxml
+requests
+mapbox-earcut>=1.0

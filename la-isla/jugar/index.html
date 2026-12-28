@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>La Isla</title>
+<meta name="claude:search" content="Juego 3D de mundo abierto para el móvil ambientado en San Fernando y Cádiz, con calles reales a escala 1:1. Se anda, se corre, se roban coches y se conduce con joystick y botones grandes. Fase 1: Calle Real y alrededores.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f2b3a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/192.png">
+  <script type="module" crossorigin src="./assets/index-CKaGCgzZ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C_2wA89M.css">
+<link rel="manifest" href="./manifest.webmanifest"></head>
+<body>
+<div id="app">
+  <canvas id="escena"></canvas>
+  <div id="toque"></div>
+  <div id="joy"><i id="palo"></i></div>
+  <div id="hud" hidden>
+    <canvas id="mini" title="Abrir el mapa"></canvas>
+    <div id="rotulo"><b id="calle"></b><span id="aviso"></span></div>
+    <button id="b-menu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div id="marcador"><b id="kmh">0</b> km/h<span id="modelo"></span></div>
+    <div id="pie" class="mandos">
+      <button id="b-correr" class="g"><svg viewBox="0 0 24 24"><circle cx="15" cy="4.5" r="2"/><path d="M6 10l4-3 4 1-2 6 4 3v5M12 14l-3 4H5M14 9l2 3h3"/></svg>Correr</button>
+      <button id="b-saltar"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg>Saltar</button>
+      <button id="b-coche" class="acc" hidden><svg viewBox="0 0 24 24"><path d="M3 16v-4l2.5-5h11L21 12v4zM3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><span id="t-coche">Robar</span></button>
+    </div>
+    <div id="volante" class="mandos" hidden>
+      <button id="b-gas" class="g acc"><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg>Gas</button>
+      <button id="b-freno" class="g"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></svg>Freno</button>
+      <button id="b-mano"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16v.2"/></svg>De mano</button>
+      <button id="b-bajar"><svg viewBox="0 0 24 24"><path d="M4 4h9v16H4M10 12h10M16 8l4 4-4 4"/></svg>Bajar</button>
+    </div>
+    <div id="fuente">© OpenStreetMap · Catastro</div>
+    <div id="fps" hidden></div>
+  </div>
+  <section id="inicio" class="panel">
+    <h1>La Isla</h1>
+    <p>San Fernando a escala real. Fase 1: Calle Real y alrededores.</p>
+    <div id="barra"><i></i></div>
+    <button id="b-jugar" class="grande" disabled>Cargando el mapa…</button>
+    <small>Calles: © colaboradores de OpenStreetMap (ODbL). Edificios: Dirección General del Catastro.</small>
+  </section>
+  <section id="menu" class="panel" hidden>
+    <header><h2 id="titulo">Pausa</h2><button id="b-cerrar" class="grande">Seguir jugando</button></header>
+    <div id="cuerpo"></div>
+  </section>
+  <section id="plano" class="panel" hidden>
+    <canvas id="grande"></canvas>
+    <button id="b-cerrar-mapa" class="grande">Volver al juego</button>
+    <div id="zoom"><button id="b-mas" aria-label="Acercar">+</button><button id="b-menos" aria-label="Alejar">−</button></div>
+  </section>
+</div>
+</body>
+</html>
