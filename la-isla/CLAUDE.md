@@ -53,3 +53,4 @@ npm run build && npm run probar    # compila en jugar/ y pasa las pruebas en tam
 - Vive en `la-isla/`, separado de la web de la liga (`index.html` de la raíz, **no tocar**). El repositorio es público.
 - `jugar/` es la versión compilada y se sube a git a propósito, para poder publicarla en GitHub Pages sin instalar nada. Recompilar solo al cerrar una fase.
 - No había código de «Gaviota» ni carpeta `/fotos` en el repositorio.
+- Versión privada para probar en el móvil: artifact `d837138e-6699-4d5b-9687-fcc7d1a15f64` (contenido de `jugar/` sin `sw.js`, `workbox-*` ni manifest; ahí no se instala ni funciona sin conexión). Actualizarla al cerrar cada fase.
