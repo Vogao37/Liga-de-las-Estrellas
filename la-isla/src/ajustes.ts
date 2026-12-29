@@ -8,12 +8,14 @@ export const CALIDADES: Record<Exclude<Nivel, 'auto'>, Calidad> = {
 };
 const CLAVE = 'la-isla';
 export interface Partida {
-  v: 1; x: number; z: number; ang: number; coche: null | { tipo: number; color: number }; nivel: Nivel; robados: number;
+  v: 2; x: number; z: number; ang: number; coche: null | { tipo: number; color: number }; nivel: Nivel; robados: number;
+  vida: number; dinero: number; hechas: string[]; armas: { tiene: boolean[]; reserva: number[]; cargador: number[]; actual: number }; hora: number; clima: number; auto: boolean; volumen: number; aspecto: number;
 }
 export function leerPartida(): Partida | null {
   try {
-    const p = JSON.parse(localStorage.getItem(CLAVE) ?? 'null');
-    return p && p.v === 1 && Number.isFinite(p.x) && Number.isFinite(p.z) ? p : null;
+    const p = JSON.parse(localStorage.getItem(CLAVE) ?? 'null'); if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return null;
+    const base = { vida: 100, dinero: 0, hechas: [], armas: { tiene: [true, true, false, false], reserva: [0, 48, 0, 0], cargador: [0, 12, 0, 0], actual: 0 }, hora: 10.5, clima: 0, auto: true, volumen: 1, aspecto: 0 };
+    return p.v === 2 ? { ...base, ...p } : p.v === 1 ? { ...base, ...p, v: 2 } : null;        // las partidas de la primera versión siguen valiendo
   } catch { return null; }
 }
 export function guardarPartida(p: Partida) { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch { /* sin almacenamiento */ } }

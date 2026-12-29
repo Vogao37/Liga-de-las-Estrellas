@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>La Isla</title>
-<meta name="claude:search" content="Juego 3D de mundo abierto para el móvil ambientado en San Fernando y Cádiz, con calles reales a escala 1:1. Se anda, se corre, se roban coches y se conduce con joystick y botones grandes. Fase 1: Calle Real y alrededores.">
+<meta name="claude:search" content="Juego 3D de mundo abierto para el móvil ambientado en San Fernando y Cádiz, con calles reales a escala 1:1. Se anda, se conduce, hay peatones y tráfico, misiones, armas, GPS y teletransporte desde el mapa, con día, noche y lluvia.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0f2b3a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,11 +18,16 @@
   <div id="joy"><i id="palo"></i></div>
   <div id="hud" hidden>
     <canvas id="mini" title="Abrir el mapa"></canvas>
-    <div id="rotulo"><b id="calle"></b><span id="aviso"></span></div>
+    <div id="estado"><i id="vida"><i></i></i><b id="dinero">0 €</b><span id="reloj"></span></div>
+    <div id="rotulo"><b id="calle"></b><span id="gps" hidden><i id="giro"></i><b id="t-gps"></b></span><span id="mision" hidden></span><span id="aviso"></span></div>
+    <button id="b-arma" aria-label="Cambiar de arma"><b id="n-arma">Puños</b><span id="balas"></span></button>
+    <div id="mirilla" hidden></div>
+    <button id="b-mision" class="grande" hidden></button>
     <button id="b-menu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div id="marcador"><b id="kmh">0</b> km/h<span id="modelo"></span></div>
     <div id="pie" class="mandos">
-      <button id="b-correr" class="g"><svg viewBox="0 0 24 24"><circle cx="15" cy="4.5" r="2"/><path d="M6 10l4-3 4 1-2 6 4 3v5M12 14l-3 4H5M14 9l2 3h3"/></svg>Correr</button>
+      <button id="b-fuego" class="g acc"><svg viewBox="0 0 24 24"><path d="M7 11V7a2 2 0 0 1 4 0M11 8V6a2 2 0 0 1 4 0v3M15 9a2 2 0 0 1 4 0v5a6 6 0 0 1-6 6h-2c-4 0-6-3-6-6v-2l6 1"/></svg><span id="t-fuego">Pegar</span></button>
+      <button id="b-correr"><svg viewBox="0 0 24 24"><circle cx="15" cy="4.5" r="2"/><path d="M6 10l4-3 4 1-2 6 4 3v5M12 14l-3 4H5M14 9l2 3h3"/></svg>Correr</button>
       <button id="b-saltar"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg>Saltar</button>
       <button id="b-coche" class="acc" hidden><svg viewBox="0 0 24 24"><path d="M3 16v-4l2.5-5h11L21 12v4zM3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><span id="t-coche">Robar</span></button>
     </div>
@@ -31,13 +36,16 @@
       <button id="b-freno" class="g"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></svg>Freno</button>
       <button id="b-mano"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16v.2"/></svg>De mano</button>
       <button id="b-bajar"><svg viewBox="0 0 24 24"><path d="M4 4h9v16H4M10 12h10M16 8l4 4-4 4"/></svg>Bajar</button>
+      <button id="b-claxon" aria-label="Claxon"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l8 5V5l-8 5zM19 9a4 4 0 0 1 0 6"/></svg></button>
     </div>
     <div id="fuente">© OpenStreetMap · Catastro</div>
     <div id="fps" hidden></div>
   </div>
+  <div id="dano"></div>
+  <div id="voces"></div>
   <section id="inicio" class="panel">
     <h1>La Isla</h1>
-    <p>San Fernando a escala real. Fase 1: Calle Real y alrededores.</p>
+    <p>San Fernando a escala real: Calle Real y alrededores.</p>
     <div id="barra"><i></i></div>
     <button id="b-jugar" class="grande" disabled>Cargando el mapa…</button>
     <small>Calles: © colaboradores de OpenStreetMap (ODbL). Edificios: Dirección General del Catastro.</small>
@@ -49,6 +57,10 @@
   <section id="plano" class="panel" hidden>
     <canvas id="grande"></canvas>
     <button id="b-cerrar-mapa" class="grande">Volver al juego</button>
+    <div id="busca"><input id="q-calle" type="search" placeholder="Buscar calle o plaza" autocomplete="off" enterkeyhint="search"><div id="hallazgos"></div></div>
+    <p id="pista">Toca un punto del mapa para ir allí</p>
+    <div id="destino" hidden><b id="d-nombre"></b><span id="d-dist"></span><div class="fila"><button id="b-tele" class="grande">Teletransportarme aquí</button><button id="b-gps" class="grande">Poner GPS</button></div></div>
+    <button id="b-quitar-gps" class="grande" hidden>Quitar GPS</button>
     <div id="zoom"><button id="b-mas" aria-label="Acercar">+</button><button id="b-menos" aria-label="Alejar">−</button></div>
   </section>
 </div>

@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 import numpy as np
 import mapbox_earcut
 from lxml import etree
+from shapely.ops import nearest_points
 from shapely import STRtree, make_valid, prepare, set_precision
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely import union_all
@@ -161,7 +162,7 @@ if sin_plantas:
 
 # Iglesias y similares: Catastro cuenta 1-2 plantas aunque la nave sea alta
 altos = [(t, p) for t, p, _ in areas(lambda t: t.get("building") in ("church", "cathedral", "chapel")
-         or t.get("amenity") in ("place_of_worship", "theatre"))]
+         or t.get("amenity") in ("place_of_worship", "theatre", "townhall"))]
 for e in edif:
     uso, anyo, _ = info.get(e["ref"], (None, None, ""))
     n = e["n"]
@@ -174,13 +175,13 @@ for e in edif:
     else: estilo = 1                                                       # casa blanca
     if e["mil"]: estilo = 3
     for t, p in altos:
-        if p.contains(c) and n <= 3 and e["g"].area > 120 and not e["mil"]:
+        if p.contains(c) and (n <= 3 or t.get("amenity") == "townhall") and e["g"].area > 120 and not e["mil"]:
             try: h = float(t.get("height", ""))
             except ValueError: h = 0
-            e["alto"] = h or 11
+            e["alto"] = h or (14 if t.get("amenity") == "townhall" else 11)
             estilo = 0
             if not h:
-                dudas["Altura estimada en 11 m (Catastro no da altura de naves; se afinará en la fase 6)"].append(t.get("name", "sin nombre"))
+                dudas["Altura estimada en 11 m, y 14 m el Ayuntamiento (Catastro no da altura de naves; se afinará en la fase 6)"].append(t.get("name", "sin nombre"))
     e["estilo"] = estilo
     e["anyo"] = anyo
 for k in list(dudas): dudas[k] = sorted(set(dudas[k]))
@@ -324,6 +325,15 @@ poner("suelo", resto)
 print("Fachadas…")
 via_publica = unary_union([calzada_bruta.buffer(5), CAPAS["peatonal"].buffer(2.5), CAPAS["acera"]])
 prepare(via_publica)
+def da_a_calle(x, y, ox, oy, idx):
+    """¿Se ve la vía pública desde esta pared, a menos de 16 m y sin edificios en medio?"""
+    p = Point(x + ox * .8, y + oy * .8)
+    if via_publica.contains(p): return 1
+    if via_publica.distance(p) > 16: return 0
+    q = nearest_points(p, via_publica)[1]; d = p.distance(q)
+    if ((q.x - p.x) * ox + (q.y - p.y) * oy) < .35 * d: return 0
+    vista = LineString([p, q])
+    return int(not any(geo[j].intersects(vista) for j in arbol.query(vista) if j != idx) and not geo[idx].intersects(vista))
 def muros(e, idx):
     """Tramos de pared visibles: [x0,y0,x1,y1, planta desde, 1 si da a la calle]. Quita medianeras tapadas."""
     sal = []
@@ -352,7 +362,7 @@ def muros(e, idx):
                     base = max([n for s, f, n in tapa if s <= m <= f], default=0)
                     if base >= e["n"] and not e["alto"]: previo = None; continue
                     if e["alto"]: base = 0
-                    calle = int(via_publica.contains(Point(ax + ux * m + ox * .8, ay + uy * m + oy * .8)))
+                    calle = da_a_calle(ax + ux * m, ay + uy * m, ox, oy, idx)
                     if previo and previo[4:] == [base, calle]: previo[2:4] = [ax + ux * b, ay + uy * b]
                     else:
                         previo = [ax + ux * a, ay + uy * a, ax + ux * b, ay + uy * b, base, calle]; sal.append(previo)
@@ -465,6 +475,68 @@ for t, p, _ in areas(lambda t: t.get("leisure") in ("park", "garden") or t.get("
                 en("arboles", x, y, rnd.randrange(360), rnd.randrange(3)); decorativos += 1; break
 dudas["Árboles"] = [f"OSM solo sitúa {reales} árboles; hay {decorativos} más de adorno repartidos por parques y jardines."]
 
+# comercios reales de OSM: solo su sitio y su tipo (el rótulo es genérico, sin marcas)
+TIPO_LOCAL = {"clothes": 0, "shoes": 0, "boutique": 0, "fabric": 0, "bar": 1, "pub": 1, "cafe": 2, "ice_cream": 2, "restaurant": 3, "fast_food": 3,
+              "food_court": 3, "pharmacy": 4, "chemist": 4, "supermarket": 5, "convenience": 5, "frozen_food": 5, "bakery": 6, "confectionery": 6,
+              "hairdresser": 7, "beauty": 7, "bank": 8, "optician": 9, "jewelry": 10, "butcher": 11, "seafood": 11, "greengrocer": 12, "nuts": 12, "farm": 12,
+              "books": 13, "stationery": 13, "gift": 13, "hardware": 14, "doityourself": 14, "paint": 14, "furniture": 14, "clinic": 15, "dentist": 15, "veterinary": 15}
+muros_calle = {}
+puestos = []
+for i, t in ntags.items():
+    v = t.get("shop") or t.get("amenity")
+    if not v or v == "vacant" or ("shop" not in t and v not in TIPO_LOCAL) or i not in pos: continue
+    p = Point(pos[i])
+    if not ZONA_P.contains(p): continue
+    mejor = None
+    for k in arbol.query(p, "dwithin", 14):
+        if edif[k]["mil"] or edif[k]["alto"]: continue
+        for a, b, c2, d, base, calle in muros_calle.setdefault(k, muros(edif[k], k)):
+            L = math.hypot(c2 - a, d - b)
+            if not calle or base or L < 2.6: continue
+            u = max(1.4, min(L - 1.4, ((p.x - a) * (c2 - a) + (p.y - b) * (d - b)) / L)) if L > 2.8 else L / 2
+            x, y = a + (c2 - a) * u / L, b + (d - b) * u / L
+            q = math.hypot(x - p.x, y - p.y)
+            if (mejor is None or q < mejor[0]) and all(math.hypot(x - r, y - s) > 2.9 for r, s in puestos): mejor = (q, x, y, math.atan2(-(c2 - a), d - b), L)
+    if mejor and mejor[0] < 14:
+        _, x, y, ang, L = mejor; puestos.append((x, y))
+        en("locales", x, y, round(math.degrees(ang)) % 360, TIPO_LOCAL.get(v, 16), cm(min(3.6, L - .1)))
+
+# farolas y, en la Calle Real, laureles y maceteros: son adorno repartido con regla fija
+luces, raiz = [], unary_union([l.buffer(2.3) for l in tranvia + tren] or [Polygon()])
+prepare(raiz)
+lejos = lambda lista, x, y, r: all((x - a) ** 2 + (y - b) ** 2 > r * r for a, b in lista)
+plantados = []
+for c in rodadas + peatonal:
+    if c["h"] not in ("residential", "tertiary", "living_street", "pedestrian", "unclassified") or c["ls"].length < 14: continue
+    real = c["n"] == "Calle Real"
+    d, lado = 7.0, 1
+    while d < c["ls"].length - 4:
+        a, b, q = c["ls"].interpolate(d - .5), c["ls"].interpolate(d + .5), c["ls"].interpolate(d)
+        L = math.hypot(b.x - a.x, b.y - a.y) or 1; nx, ny = -(b.y - a.y) / L * lado, (b.x - a.x) / L * lado
+        muro = libre((q.x, q.y), nx, ny)
+        o = c["w"] / 2 + .45 if not real else (muro or 9) - 2.2
+        pared = muro is not None and muro - o < .75
+        if pared: o = muro
+        x, y = q.x + nx * o, q.y + ny * o
+        if (muro is None or muro > 1.2) and lejos(luces, x, y, 15) and not militares.contains(Point(x, y)) and not raiz.contains(Point(x, y)) and (pared or not calzada_prep.contains(Point(x, y))) and (pared or union_dist(Point(x, y)) > .4):
+            luces.append((x, y)); en("farolas", x, y, round(math.degrees(math.atan2(-ny, -nx))) % 360, 1 if pared else 2 if real else 0)
+        d += 13 if real else 15; lado = -lado
+    if real:
+        d = 4.0
+        while d < c["ls"].length - 3:
+            a, b, q = c["ls"].interpolate(d - .5), c["ls"].interpolate(d + .5), c["ls"].interpolate(d)
+            L = math.hypot(b.x - a.x, b.y - a.y) or 1
+            for s in (-1, 1):
+                nx, ny = -(b.y - a.y) / L * s, (b.x - a.x) / L * s
+                muro = libre((q.x, q.y), nx, ny)
+                if muro is None or muro < 5.5: continue
+                x, y = q.x + nx * (muro - 2.9), q.y + ny * (muro - 2.9); pt = Point(x, y)
+                if raiz.contains(pt) or calzada_prep.contains(pt) or union_dist(pt) < 2.2 or not lejos(luces, x, y, 2.4) or not lejos(plantados, x, y, 4.5): continue
+                plantados.append((x, y))
+                if int(d / 6) % 3 == 2: en("maceteros", x, y)
+                else: en("arboles", x, y, rnd.randrange(360), 3)
+            d += 6
+
 SALIDA.mkdir(parents=True, exist_ok=True)
 for f in SALIDA.glob("*.json"): f.unlink()
 muro_mil = militares.boundary.difference(calzada_bruta.buffer(1)).difference(union_edif.buffer(.4))
@@ -494,7 +566,7 @@ for i in range(int((X1 - X0) / TROZO)):
             m = [[cm(a - ox), cm(b - oy), cm(c2 - ox), cm(d - oy), int(b0), s] for a, b, c2, d, b0, s in muros(e, k)]
             t["edificios"].append({"n": e["n"], "s": e["estilo"], "c": sum(map(ord, e["ref"])) % 97, "h": e["alto"],
                                    "m": m, "t": triangular(e["g"], ox, oy)})
-        for lista in ("coches", "flechas", "eje", "cebras", "arboles"):
+        for lista in ("coches", "flechas", "eje", "cebras", "arboles", "locales", "farolas", "maceteros"):
             t[lista] = trozos[i, j][lista]
         txt = json.dumps(t, separators=(",", ":"))
         (SALIDA / f"t_{i}_{j}.json").write_text(txt)

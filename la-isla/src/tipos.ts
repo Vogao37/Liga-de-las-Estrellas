@@ -9,6 +9,6 @@ export interface Malla2D { v: number[]; i: number[] }
 export interface Edificio { n: number; s: number; c: number; h: number; m: number[][]; t: Malla2D | null }
 export interface Trozo {
   capas: Record<string, Malla2D>; bordillos: number[][]; orillas: number[][]; tapias: number[][]; railes: number[][];
-  edificios: Edificio[]; coches: number[][]; flechas: number[][]; eje: number[][]; cebras: number[][]; arboles: number[][];
+  edificios: Edificio[]; coches: number[][]; flechas: number[][]; eje: number[][]; cebras: number[][]; arboles: number[][]; locales?: number[][]; farolas?: number[][]; maceteros?: number[][];
 }
 export interface Punto { k: number; x: number; y: number; n: string; d: string[] }

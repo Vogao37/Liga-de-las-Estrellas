@@ -18,22 +18,31 @@ svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width:
 #hud { position: absolute; inset: 0; pointer-events: none; }
 #hud button, #mini { pointer-events: auto; }
 #mini { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 12px; width: 124px; height: 124px; border-radius: 50%; border: 3px solid var(--cal); background: #9db5a8; cursor: pointer; }
-#rotulo { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); text-align: center; max-width: 46%; }
+#rotulo { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); text-align: center; width: 44%; }
 #calle { display: inline-block; padding: 5px 16px; background: #1b4f86; border: 2px solid var(--cal); border-radius: 5px; font-size: 17px; font-weight: 700; }
 #calle:empty { display: none; }
 #aviso { display: block; margin-top: 6px; font-size: 16px; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
 #b-menu { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 12px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(15, 43, 58, .7); }
-#marcador { position: absolute; left: calc(max(14px, env(safe-area-inset-left)) + 136px); top: 70px; text-shadow: 0 1px 5px #000; display: none; }
+#marcador { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 182px; text-shadow: 0 1px 5px #000; display: none; }
 #marcador b { font-size: 38px; line-height: 1; } #marcador span { display: block; font-size: 13px; }
 .coche #marcador { display: block; }
 .mandos button { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 74px; height: 74px; border-radius: 50%; background: rgba(15, 43, 58, .62); border: 2px solid rgba(251, 246, 234, .5); font-size: 13px; font-weight: 700; }
 .mandos button.g { width: 94px; height: 94px; } .mandos button.acc { background: rgba(214, 64, 43, .88); border-color: var(--cal); }
 .mandos button.on { background: var(--sol); color: var(--noche); }
 .mandos { --d: max(16px, env(safe-area-inset-right)); }
-#b-correr { right: calc(var(--d) + 4px); bottom: 20px; } #b-saltar { right: calc(var(--d) + 112px); bottom: 16px; } #b-coche { right: calc(var(--d) + 88px); bottom: 104px; width: 84px !important; height: 84px !important; }
-#b-gas { right: var(--d); bottom: 30px; } #b-freno { right: calc(var(--d) + 108px); bottom: 14px; } #b-mano { right: calc(var(--d) + 106px); bottom: 120px; } #b-bajar { right: calc(var(--d) + 10px); bottom: 138px; }
+#b-fuego { right: var(--d); bottom: 22px; } #b-correr { right: calc(var(--d) + 106px); bottom: 14px; } #b-saltar { right: calc(var(--d) + 8px); bottom: 126px; } #b-coche { right: calc(var(--d) + 96px); bottom: 100px; width: 84px; height: 84px; background: #1b6fc2; border-color: var(--cal); }
+#b-gas { right: var(--d); bottom: 30px; } #b-freno { right: calc(var(--d) + 108px); bottom: 14px; } #b-mano { right: calc(var(--d) + 106px); bottom: 120px; } #b-bajar { right: calc(var(--d) + 10px); bottom: 138px; } #b-claxon { right: calc(var(--d) + 216px); bottom: 16px; width: 60px; height: 60px; }
+#estado { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 144px; width: 130px; text-shadow: 0 1px 4px #000; font-size: 15px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 0; }
+#vida { width: 100%; height: 12px; border: 2px solid var(--cal); border-radius: 7px; background: rgba(15, 43, 58, .7); overflow: hidden; } #vida i { display: block; height: 100%; background: #57c75e; transform-origin: 0 0; } #vida.mal i { background: var(--teja); }
+#b-arma { position: absolute; right: calc(max(14px, env(safe-area-inset-right)) + 58px); top: 12px; height: 48px; min-width: 92px; padding: 4px 14px; border-radius: 24px; background: rgba(15, 43, 58, .7); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; } #b-arma span { font-size: 13px; } .coche #b-arma { display: none; }
+#gps { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 5px auto 0; width: fit-content; max-width: 100%; padding: 5px 14px; border-radius: 8px; background: rgba(90, 24, 160, .88); font-size: 15px; line-height: 1.15; } #giro { font: 700 24px/1 system-ui; }
+#mision { display: block; margin: 5px auto 0; width: fit-content; max-width: 100%; padding: 4px 12px; border-radius: 8px; background: rgba(15, 43, 58, .78); color: var(--sol); font-weight: 700; }
+#mirilla { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px; border: 3px solid var(--teja); border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .8); }
+#b-mision { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: 40%; background: #1b6fc2; }
+#dano { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(190, 20, 10, .75)); } #dano.fin { background: #0b1a22; }
+#voces { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } #voces span { position: absolute; left: 0; top: 0; padding: 4px 11px; border-radius: 12px; background: rgba(251, 246, 234, .95); color: var(--noche); font-weight: 600; font-size: 14px; white-space: nowrap; }
 #fuente { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: 5px; font-size: 11px; opacity: .85; text-shadow: 0 0 3px #000; }
-#fps { position: absolute; right: 72px; top: 24px; font-size: 13px; text-shadow: 0 0 3px #000; }
+#fps { position: absolute; right: 16px; top: 64px; font-size: 13px; text-shadow: 0 0 3px #000; }
 
 .panel { position: absolute; inset: 0; background: var(--noche); }
 .grande { min-height: 48px; padding: 10px 26px; border-radius: 8px; background: var(--teja); color: #fff; font-size: 18px; font-weight: 700; }
@@ -61,3 +70,10 @@ h2 { margin: 0; font-size: 28px; } h3 { margin: 18px 0 8px; font-size: 18px; }
 #grande { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 #b-cerrar-mapa { position: absolute; right: 16px; top: 14px; }
 #zoom { position: absolute; right: 16px; bottom: 18px; display: grid; gap: 8px; } #zoom button { width: 54px; height: 54px; border-radius: 50%; background: var(--noche); font-size: 28px; }
+#busca { position: absolute; left: 16px; top: 14px; width: 270px; } #busca input { width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--cal); color: var(--noche); font: inherit; font-size: 17px; } #busca input:focus-visible { outline: 3px solid var(--sol); }
+#hallazgos { max-height: 210px; overflow-y: auto; touch-action: pan-y; border-radius: 8px; margin-top: 4px; } #hallazgos button { display: block; width: 100%; min-height: 44px; padding: 6px 14px; text-align: left; background: var(--noche); border-bottom: 1px solid #1d4659; touch-action: pan-y; }
+#pista { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); margin: 0; padding: 7px 16px; border-radius: 8px; background: var(--noche); pointer-events: none; }
+#destino { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 12px 16px; border-radius: 12px; background: var(--noche); text-align: center; width: max-content; max-width: 90%; } #destino .fila { flex-wrap: nowrap; } #destino .fila button { white-space: nowrap; } #destino b { font-size: 18px; } #destino > span { margin-left: 10px; opacity: .85; } #destino .fila { margin-top: 9px; justify-content: center; } #destino .fila .grande { background: var(--teja); min-width: 0; white-space: nowrap; } #destino #b-gps { background: #7b2cbf; }
+#b-quitar-gps { position: absolute; right: 16px; top: 72px; background: #7b2cbf; }
+#cuerpo input[type=range] { width: 260px; accent-color: var(--sol); } .tarea { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 14px; margin-bottom: 6px; border-radius: 8px; background: #1d4659; } .tarea span { display: block; font-size: 14px; opacity: .9; } .tarea button { min-height: 44px; padding: 6px 16px; border-radius: 8px; background: #7b2cbf; white-space: nowrap; }
+#cuerpo pre { white-space: pre-wrap; font: 13px/1.4 ui-monospace, monospace; }

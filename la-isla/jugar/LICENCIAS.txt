@@ -1,0 +1,52 @@
+La Isla · créditos y licencias
+
+MAPA (mapa/)
+Calles, plazas, vías, arbolado y nombres: © Colaboradores de OpenStreetMap, licencia ODbL 1.0 · https://www.openstreetmap.org/copyright
+Los archivos derivados de la carpeta mapa/ se ofrecen también bajo ODbL 1.0.
+Edificios, plantas y año: Dirección General del Catastro, servicio INSPIRE (datos transformados: recortados, simplificados y triangulados).
+La ortofoto PNOA (© Instituto Geográfico Nacional, CC BY 4.0) solo se ha usado para comprobar el plano; no va dentro del juego.
+Las fachadas, los rótulos, las farolas, los laureles y los maceteros son inventados, inspirados en fotos libres de San Fernando de Wikimedia Commons (no incluidas).
+
+PERSONAS, PERROS Y SUS ANIMACIONES (gente/)
+Microsoft Rocketbox Avatar Library · https://github.com/microsoft/Microsoft-Rocketbox
+MIT License. Copyright (c) 2020 Microsoft.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+Cambios: mallas simplificadas en tres niveles, esqueleto reducido a 20 huesos, texturas a menor tamaño.
+
+VEHÍCULOS (coches/)
+gazebo_models, © Nathan Koenig / Open Source Robotics Foundation · https://github.com/osrf/gazebo_models
+Creative Commons Attribution 3.0 Unported · https://creativecommons.org/licenses/by/3.0/
+Cambios: escala, orientación, segundo nivel de detalle, texturas recolocadas y con máscara de pintura y cristal.
+
+TEXTURAS
+Los materiales (tex/materiales.webp) y las hojas (tex/hojas.webp) se generaron para el juego Gaviota. Las fachadas se dibujan por código.
+
+SONIDOS (sonidos/)
+Kenney (https://kenney.nl), CC0 1.0: Starter Kit Racing y Starter Kit FPS. El derrape (skid.ogg) es de Landeplage, CC0 1.0.
+El resto se sintetiza en el momento.
+
+FÍSICA: Rapier (@dimforge/rapier3d-compat), © Dimforge EURL, licencia Apache 2.0 · https://www.apache.org/licenses/LICENSE-2.0
+
+MOTOR 3D: three.js
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

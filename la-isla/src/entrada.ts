@@ -6,7 +6,7 @@ export const local = (e: { clientX: number; clientY: number }): [number, number]
 
 export class Entrada {
   joy = { x: 0, y: 0 }; camara = { x: 0, y: 0 }; ultimaCamara = -9;
-  botones = new Set<string>(); private pulsados = new Set<string>(); private teclas = new Set<string>();
+  botones = new Set<string>(); readonly pulsados = new Set<string>(); private teclas = new Set<string>();
   activa = false;
   private dedoJoy = -1; private dedoCam = -1; private cx = 0; private cy = 0; private ux = 0; private uy = 0;
   constructor(private zona: HTMLElement, private base: HTMLElement, private palo: HTMLElement) {
@@ -39,13 +39,15 @@ export class Entrada {
   soltarTodo() { this.soltarJoy(); this.dedoCam = -1; this.teclas.clear(); this.botones.clear(); this.pulsados.clear(); }
   /** Botón grande: `nombre` queda activo mientras se mantiene pulsado. */
   boton(el: HTMLElement, nombre: string) {
-    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); this.botones.add(nombre); this.pulsados.add(nombre); el.classList.add('on'); });
+    let u: [number, number] | null = null;                     // arrastrar desde un botón también mueve la cámara
+    el.addEventListener('pointermove', e => { if (!u || !this.botones.has(nombre)) return; const n = local(e); this.camara.x += n[0] - u[0]; this.camara.y += n[1] - u[1]; if (Math.hypot(n[0] - u[0], n[1] - u[1]) > 1) this.ultimaCamara = performance.now() / 1000; u = n; });
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); u = local(e); el.setPointerCapture(e.pointerId); this.botones.add(nombre); this.pulsados.add(nombre); el.classList.add('on'); });
     const f = () => { this.botones.delete(nombre); el.classList.remove('on'); };
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(t, f);
   }
   /** Consume una pulsación. */
   toque(...n: string[]) { let r = false; for (const k of n) if (this.pulsados.delete(k)) r = true; return r; }
-  tecla(...n: string[]) { return n.some(k => this.teclas.has(k) || this.botones.has(k)); }
+  tecla(...n: string[]) { return n.some(k => this.teclas.has(k) || this.botones.has(k) || this.pulsados.has(k)); }
   direccion(): [number, number] {
     let x = this.joy.x, y = this.joy.y;
     if (this.tecla('KeyA', 'ArrowLeft')) x -= 1; if (this.tecla('KeyD', 'ArrowRight')) x += 1;
